@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "group7-tender-tracker"
+version = "1.0.0"
+description = "World Bank procurement digest for six East African countries"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+tender-tracker = "tender_tracker.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

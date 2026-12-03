@@ -1,0 +1,67 @@
+From: tender-tracker@example.invalid
+To: group7@example.invalid
+Subject: Group 7 Tender Tracker | 2026-11-29
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============4809614545473900076=="
+
+--===============4809614545473900076==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+World Bank procurement digest for 2026-11-23 through 2026-11-29 (Kigali dates=
+).
+3 new and 0 updated open matches.
+
+Rwanda: 0 new, 0 updated
+Kenya: 0 new, 0 updated
+Uganda: 0 new, 0 updated
+Tanzania: 0 new, 0 updated
+Burundi: 1 new, 0 updated
+Democratic Republic of the Congo: 2 new, 0 updated
+
+The attachment is sorted by deadline. Verify details at the linked notice bef=
+ore bidding.
+Source: World Bank Procurement Notices API, https://search.worldbank.org/api/=
+v2/procnotices
+
+--===============4809614545473900076==
+Content-Type: text/csv
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment;
+ filename="tenders_2026-11-23_to_2026-11-29.csv"
+MIME-Version: 1.0
+
+77u/bm90aWNlX2lkLHRpdGxlLG5vdGljZV90eXBlLGNvdW50cnkscHJvamVjdF9uYW1lLHByb2pl
+Y3RfaWQsYnV5ZXIsY2F0ZWdvcnkscHVibGljYXRpb25fZGF0ZSxkZWFkbGluZV9kYXRlLGRlYWRs
+aW5lX3RpbWVfbG9jYWwsZGVhZGxpbmVfdXRjX29mZnNldCx1cmwsYmlkX3JlZmVyZW5jZSxtYXRj
+aGVkX2tleXdvcmRzLGRpZ2VzdF9zdGF0dXMNCk9QMDA0ODM5NDYsUmVjcnV0ZW1lbnQgZOKAmXVu
+IGNhYmluZXQgcG91ciBs4oCZw6l2YWx1YXRpb24gZW52aXJvbm5lbWVudGFsIGV0IHNvY2lhbCBz
+dHJhdMOpZ2lxdWUgKEVFU1MpIGR1IHNlY3RldXIgZGVzIHRyYW5zcG9ydHMgYXUgQnVydW5kaSxS
+ZXF1ZXN0IGZvciBFeHByZXNzaW9uIG9mIEludGVyZXN0LEJ1cnVuZGksQnVydW5kaSBUcmFuc3Bv
+cnQgUmVzaWxpZW5jZSBQcm9qZWN0LFAxNzI5ODgsIk1pbmlzdHJ5IG9mIEluZnJhc3RydWN0dXJl
+LCBFcXVpcG1lbnQgYW5kIFNvY2lhbCBIb3VzaW5nIixDb25zdWx0aW5nIHNlcnZpY2VzLDIwMjYt
+MTEtMjYsMjAyNi0xMi0wMiwxNzowMCwrMDIwMCxodHRwczovL3Byb2plY3RzLndvcmxkYmFuay5v
+cmcvZW4vcHJvamVjdHMtb3BlcmF0aW9ucy9wcm9jdXJlbWVudC1kZXRhaWwvT1AwMDQ4Mzk0NixC
+SS1NSUVMUy1QSVUtNTcwNzk0LUNTLVFDQlMsZXZhbHVhdGlvbixuZXcNCk9QMDA0ODM5NzcsU8Op
+bGVjdGlvbiBkJ3VuZSBmaXJtZSBwb3VyIGwnw4l2YWx1YXRpb24gZGUgbGEgcXVhbGl0w6kgZGVz
+IGFjdGlmcyAoQVFSKSBldCBhcHB1aSBhdSByZWRyZXNzZW1lbnQgZGUgbGEgQ0FERUNPLFJlcXVl
+c3QgZm9yIEV4cHJlc3Npb24gb2YgSW50ZXJlc3QsRGVtb2NyYXRpYyBSZXB1YmxpYyBvZiB0aGUg
+Q29uZ28sRW1wb3dlcmluZyBXb21lbiBFbnRyZXByZW5ldXJzIGFuZCBVcGdyYWRpbmcgTVNNRXMg
+Zm9yIEVjb25vbWljIFRyYW5zZm9ybWF0aW9uIGFuZCBKb2JzIGluIERSQyBQcm9qZSxQMTc4MTc2
+LE1pbmlzdHJ5IG9mIEVudHJlcHJlbmV1cnNoaXAgYW5kIFNtYWxsIE1lZGl1bSBFbnRlcnByaXNl
+cyxDb25zdWx0aW5nIHNlcnZpY2VzLDIwMjYtMTEtMjYsMjAyNi0xMi0xMCwxNjowMCwrMDEwMCxo
+dHRwczovL3Byb2plY3RzLndvcmxkYmFuay5vcmcvZW4vcHJvamVjdHMtb3BlcmF0aW9ucy9wcm9j
+dXJlbWVudC1kZXRhaWwvT1AwMDQ4Mzk3NyxaUi1UUkFOU0ZPUk1FLTU3NDgyNi1DUy1RQ0JTLGV2
+YWx1YXRpb24sbmV3DQpPUDAwNDgzNjE2LCJSZWNydXRlbWVudCBmaXJtZSBjaGFyZ8OpZSBkZSBy
+w6lhbGlzZXIgbGUgZGlhZ25vc3RpYyBkZXMgc3lzdMOobWVzIGRlIGNvbGxlY3RlIGRlcyByZWNl
+dHRlcywgcHJvcG9zZXIgdW5lIHNvbHV0aW9uIGluZm9ybWF0aXF1ZSwgw6lsYWJvcmVyIHVuIGNh
+aGllciBkZSBjaGFyZ2UgZGVzIMOpcXVpcGVtZW50cyBpbmRpc3BlbnNhYmxlcyBwb3VyIGxhIGZv
+bmN0aW9ubmFsaXTDqSBkdSBzeXN0w6htZSwgcHJvcG9zZXIgdW4gcGxhbiBkZSByZW5mb25jZW1l
+bnQiLFJlcXVlc3QgZm9yIEV4cHJlc3Npb24gb2YgSW50ZXJlc3QsRGVtb2NyYXRpYyBSZXB1Ymxp
+YyBvZiB0aGUgQ29uZ28sU3RhYmlsaXphdGlvbiBhbmQgUmVjb3ZlcnkgaW4gRWFzdGVybiBEUkMs
+UDE3NTgzNCxVR1AgU1RBUiBFU1QsQ29uc3VsdGluZyBzZXJ2aWNlcywyMDI2LTExLTI2LDIwMjYt
+MTItMjMsMTY6MDAsKzAxMDAsaHR0cHM6Ly9wcm9qZWN0cy53b3JsZGJhbmsub3JnL2VuL3Byb2pl
+Y3RzLW9wZXJhdGlvbnMvcHJvY3VyZW1lbnQtZGV0YWlsL09QMDA0ODM2MTYsWlItU1RBUiBFU1Qt
+NTU5MTIxLUNTLVFDQlMsaW5mb3JtYXRpcXVlLG5ldw0K
+
+--===============4809614545473900076==--

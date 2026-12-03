@@ -1,0 +1,39 @@
+From: tender-tracker@example.invalid
+To: group7@example.invalid
+Subject: Group 7 Tender Tracker | 2026-12-03
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============7987936478746500039=="
+
+--===============7987936478746500039==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+World Bank procurement digest for 2026-11-30 through 2026-12-03 (Kigali dates=
+).
+0 new and 0 updated open matches.
+
+Rwanda: 0 new, 0 updated
+Kenya: 0 new, 0 updated
+Uganda: 0 new, 0 updated
+Tanzania: 0 new, 0 updated
+Burundi: 0 new, 0 updated
+Democratic Republic of the Congo: 0 new, 0 updated
+
+The attachment is sorted by deadline. Verify details at the linked notice bef=
+ore bidding.
+Source: World Bank Procurement Notices API, https://search.worldbank.org/api/=
+v2/procnotices
+
+--===============7987936478746500039==
+Content-Type: text/csv
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment;
+ filename="tenders_2026-11-30_to_2026-12-03.csv"
+MIME-Version: 1.0
+
+77u/bm90aWNlX2lkLHRpdGxlLG5vdGljZV90eXBlLGNvdW50cnkscHJvamVjdF9uYW1lLHByb2pl
+Y3RfaWQsYnV5ZXIsY2F0ZWdvcnkscHVibGljYXRpb25fZGF0ZSxkZWFkbGluZV9kYXRlLGRlYWRs
+aW5lX3RpbWVfbG9jYWwsZGVhZGxpbmVfdXRjX29mZnNldCx1cmwsYmlkX3JlZmVyZW5jZSxtYXRj
+aGVkX2tleXdvcmRzLGRpZ2VzdF9zdGF0dXMNCg==
+
+--===============7987936478746500039==--

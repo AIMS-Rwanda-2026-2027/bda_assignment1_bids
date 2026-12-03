@@ -1,0 +1,4 @@
+# For an always-on Linux host whose cron daemon runs on UTC.
+# Monday and Thursday at 06:00 UTC / 08:00 Kigali time.
+# Replace the absolute project and Python paths, then install with crontab -e.
+0 6 * * 1,4 cd /opt/group7 && /usr/bin/python3 run_tracker.py --send >> tracker.log 2>&1
