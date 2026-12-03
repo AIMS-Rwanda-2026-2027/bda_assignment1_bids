@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore Group 7’s World Bank procurement snapshot for six East African countries.">
+  <meta name="theme-color" content="#f2f5ef">
+  <title>East Africa Tender Tracker · Group 7</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data.js"></script>
+  <script defer src="dashboard.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to dashboard</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#overview" aria-label="Tender Tracker overview">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-copy"><strong>Tender Tracker</strong><small>AIMS Rwanda · Group 7</small></span>
+      </a>
+      <nav aria-label="Dashboard sections">
+        <a href="#overview" aria-current="location">Overview</a>
+        <a href="#opportunities">Opportunities</a>
+        <a href="#methodology">Methodology</a>
+      </nav>
+      <a class="source-link" href="https://datacatalog.worldbank.org/search/dataset/0037795/world-bank-procurement-notices" target="_blank" rel="noopener">World Bank data</a>
+    </div>
+  </header>
+  <main class="shell" id="main-content">
+    <section id="overview" aria-labelledby="page-title">
+      <div class="hero">
+        <div>
+          <p class="snapshot-label"><span aria-hidden="true"></span> Historical snapshot · 3 December 2026</p>
+          <h1 id="page-title">East Africa Tender Tracker</h1>
+          <p class="intro">Explore public tenders for data, surveys, evaluation and ICT across six countries.</p>
+        </div>
+        <div class="window-control">
+          <label for="window-select">Publication window</label>
+          <select id="window-select"><option value="all">All windows · 16 Nov–3 Dec 2026</option></select>
+        </div>
+      </div>
+      <div class="metrics" aria-label="Selected window totals" aria-live="polite">
+        <article class="metric"><p>Notices screened</p><strong id="screened-value">240</strong><small>After grouping duplicate notices</small></article>
+        <article class="metric"><p>Open at cutoff</p><strong id="open-value">57</strong><small>At the end of each window</small></article>
+        <article class="metric emphasis"><p>Keyword matches</p><strong id="match-value">7</strong><small id="match-description">6 consulting services · 1 goods</small></article>
+        <article class="metric"><p>Countries with matches</p><strong id="country-value">3<span> / 6</span></strong><small>Of the countries monitored</small></article>
+      </div>
+      <div class="charts">
+        <article class="panel pipeline-panel" aria-labelledby="pipeline-heading">
+          <header class="panel-heading">
+            <div><h2 id="pipeline-heading">From notices to matches</h2><p>Select a window to explore its results.</p></div>
+          </header>
+          <div class="chart-key" aria-label="Screening stages">
+            <span><i class="swatch screened-swatch"></i>Screened</span>
+            <span><i class="swatch open-swatch"></i>Open</span>
+            <span><i class="swatch match-swatch"></i>Matched</span>
+          </div>
+          <div class="pipeline-chart" id="pipeline-chart"></div>
+        </article>
+        <article class="panel country-panel" aria-labelledby="country-heading">
+          <header class="panel-heading"><div><h2 id="country-heading">Matches by country</h2><p>Select a country to filter the table.</p></div></header>
+          <div class="country-chart" id="country-chart"></div>
+        </article>
+      </div>
+    </section>
+    <section id="opportunities" class="opportunity-section" aria-labelledby="opportunity-heading">
+      <header class="section-heading">
+        <div><h2 id="opportunity-heading">Explore opportunities</h2><p>Review buyer, deadline and the original notice before bidding.</p></div>
+        <button id="download" class="button primary" type="button">Download CSV</button>
+      </header>
+      <div class="panel explorer">
+        <div class="filters">
+          <label class="search-label" for="query">Search<input id="query" type="search" placeholder="Title, buyer, reference or keyword" autocomplete="off"></label>
+          <label for="country-select">Country<select id="country-select"><option value="all">All countries</option></select></label>
+          <label for="category-select">Category<select id="category-select"><option value="all">All categories</option></select></label>
+          <label for="sort-select">Sort by<select id="sort-select"><option value="deadline">Earliest deadline</option><option value="published">Newest publication</option></select></label>
+        </div>
+        <div class="table-meta"><p id="result-status" aria-live="polite"></p><button id="reset" class="text-button" type="button">Reset filters</button></div>
+        <div class="table-scroll" id="table-scroll">
+          <table>
+            <caption class="sr-only">Matched tenders in the selected publication window</caption>
+            <thead><tr><th scope="col">Tender and buyer</th><th scope="col">Country</th><th scope="col">Category</th><th scope="col">Deadline</th></tr></thead>
+            <tbody id="tender-rows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="empty-state" hidden><h3>No opportunities found</h3><p id="empty-description"></p></div>
+      </div>
+    </section>
+    <section id="methodology" class="methodology panel" aria-labelledby="methodology-heading">
+      <div class="method-intro"><h2 id="methodology-heading">How to read this snapshot</h2><p>Group 7 replayed the same screening rules for three World Bank publication windows. Some deadlines have since passed.</p></div>
+      <div><h3>Screened</h3><p>We kept the latest version for each tender before checking the deadline.</p></div>
+      <div><h3>Open</h3><p>A published call with a deadline still ahead at the end of its replay window.</p></div>
+      <div><h3>Matched</h3><p>The title contained a whole-word data or ICT keyword in English or French. A person should confirm the fit.</p></div>
+    </section>
+    <noscript><p class="panel noscript">JavaScript is required to filter and download opportunities.</p></noscript>
+  </main>
+  <footer class="shell footer"><span>AIMS Rwanda · Big Data Analytics · Project 9</span><span>Data © World Bank Group · CC BY 4.0</span></footer>
+  <dialog id="tender-dialog" aria-labelledby="detail-title">
+    <div class="detail-inner">
+      <form method="dialog" class="close-form"><button class="button close-button" aria-label="Close tender details">×</button></form>
+      <p class="detail-kicker" id="detail-id"></p>
+      <h2 id="detail-title"></h2>
+      <dl id="detail-fields"></dl>
+      <a class="button primary" id="notice-link" target="_blank" rel="noopener">Open World Bank notice</a>
+    </div>
+  </dialog>
+</body>
+</html>

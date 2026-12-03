@@ -2,6 +2,12 @@
 
 The tracker finds open World Bank tenders mentioning data, statistics, surveys, evaluation, ICT, and related work in Rwanda, Kenya, Uganda, Tanzania, Burundi, and the Democratic Republic of the Congo. It collects the notice fields, saves a CSV sorted by deadline, and prepares an email with the new and updated notice counts for each country. Group 7 adapted the [World Bank project template](https://github.com/worldbank/template) for the repository layout.
 
+## Interactive dashboard
+
+Open `dashboard/index.html` in a browser to explore the three verified replay windows. Click the screening chart to change the publication window. Click a country to filter the opportunities table, or use the search and category controls. Each tender opens a detail view with its public source link. **Download CSV** exports the current results.
+
+The dashboard uses the included 16 November–3 December 2026 snapshot, so it works offline during the presentation. The Python tracker below queries the live API. Regenerate the dashboard's bundled data for these same replay windows with `python3 dashboard/build_data.py`.
+
 ## Run it
 
 Use Python 3.10 or later and an internet connection. The tracker uses the Python standard library. From the project root, run:
