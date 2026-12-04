@@ -11,7 +11,7 @@ import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 from dashboard.build_data import build
 from tender_tracker.__main__ import DEFAULT_USER_AGENT, KIGALI
@@ -58,9 +58,12 @@ def filter_rows(rows, query, countries, categories, sort_by):
             matches.append(row)
     if sort_by == "Newest publication":
         return sorted(matches, key=lambda row: row["publication_date"], reverse=True)
-    deadline = lambda row: datetime.fromisoformat(
-        f"{row['deadline_date']}T{row['deadline_time_local'] or '23:59:59'}{row['deadline_utc_offset']}"
-    )
+
+    def deadline(row):
+        return datetime.fromisoformat(
+            f"{row['deadline_date']}T{row['deadline_time_local'] or '23:59:59'}{row['deadline_utc_offset']}"
+        )
+
     return sorted(matches, key=deadline)
 
 
@@ -84,14 +87,14 @@ def chart_results(windows, countries, rows):
                                                         range=["#92b69f", "#278263", "#d88a45"])),
             tooltip=["Window", "Stage", "Notices"],
         ).properties(height=220)
-        st.altair_chart(chart, use_container_width=True)
+        st.altair_chart(chart, width="stretch")
     with right:
         st.subheader("Matches by country")
         country_chart = alt.Chart(pd.DataFrame(names)).mark_bar(color="#3ba480", cornerRadiusEnd=3).encode(
             y=alt.Y("Country:N", sort="-x", title=None),
             x=alt.X("Matches:Q", axis=alt.Axis(tickMinStep=1)), tooltip=["Country", "Matches"],
         ).properties(height=220)
-        st.altair_chart(country_chart, use_container_width=True)
+        st.altair_chart(country_chart, width="stretch")
 
 
 def main():
@@ -140,7 +143,7 @@ def main():
         st.info("No tenders match this view.")
     else:
         columns = ["title", "country", "category", "buyer", "deadline_date", "url"]
-        st.dataframe(pd.DataFrame(results)[columns], hide_index=True, use_container_width=True,
+        st.dataframe(pd.DataFrame(results)[columns], hide_index=True, width="stretch",
                      column_config={"url": st.column_config.LinkColumn("World Bank notice", display_text="Open notice")})
         st.download_button("Download filtered CSV", csv_bytes(CSV_FIELDS, ([row[field] for field in CSV_FIELDS] for row in results)),
                            file_name="group7-tender-results.csv", mime="text/csv")
