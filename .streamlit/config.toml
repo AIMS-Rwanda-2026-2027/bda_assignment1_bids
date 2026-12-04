@@ -7,6 +7,7 @@ secondaryBackgroundColor = "#e6efe7"
 textColor = "#142c25"
 
 [theme.dark]
+primaryColor = "#6fc9a0"
 backgroundColor = "#101915"
 secondaryBackgroundColor = "#1c2b23"
 textColor = "#edf5ef"

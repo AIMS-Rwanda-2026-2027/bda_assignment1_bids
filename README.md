@@ -13,7 +13,7 @@ python3 -m pip install -r requirements.txt
 python3 -m streamlit run streamlit_app.py
 ```
 
-In Streamlit choose **Historical replay** for the demo or **Live World Bank API** to select a rolling lookback and refresh. Live requests use a 15-minute cache. To deploy on Community Cloud, use an authorized GitHub repository, branch `main`, and entry point `streamlit_app.py`. The app has no SMTP settings or delivery history. [Community Cloud deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+In the Streamlit dashboard, use the controls above the charts to choose **Historical replay** or **Live API**. Select a publication window or refresh the rolling live lookback. Live requests use a 15-minute cache. Use **Tender details** to expand each result, and choose light or dark under **Settings** in Streamlit’s menu. The app has no SMTP settings or delivery history. Its Community Cloud entry point is `streamlit_app.py` on `main`. [Open the Streamlit dashboard](https://group-7-bda-bids.streamlit.app/)
 
 ## Run it
 
