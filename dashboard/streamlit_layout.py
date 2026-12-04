@@ -47,15 +47,29 @@ def overview_html(windows, countries, rows):
         f'<p>{name}</p><strong>{value}</strong><small>{description}</small></article>'
         for name, value, description in metrics
     )
-    return (
-        f'<div class="tt-metrics" aria-label="Selected window totals">{metric_cards}</div>'
-        f'<div class="tt-charts">{screening_chart(windows)}{country_chart(countries, matches)}</div>'
-    )
+    metrics = f'<div class="tt-metrics" aria-label="Selected window totals">{metric_cards}</div>'
+    charts = f'<div class="tt-charts">{screening_chart(windows)}{country_chart(countries, matches)}</div>'
+    return metrics, charts
 
 
 def screening_chart(windows):
     largest = max((window["screened"] for window in windows), default=0)
-    step = max(1, ceil(largest / 40) * 10)
+    if len(windows) == 1:
+        window = windows[0]
+        lines = "".join(
+            f'<li><span>{label}</span><span class="tt-track" aria-hidden="true">'
+            f'<i class="tt-{key}" style="--value:{100 * window[key] / max(1, largest):.2f}%"></i></span>'
+            f'<strong>{window[key]}</strong></li>'
+            for key, label in STAGES
+        )
+        return f'''
+        <section class="tt-panel" aria-labelledby="tt-screening-heading">
+          <div class="tt-panel-heading"><h2 id="tt-screening-heading">From notices to matches</h2>
+            <p>{escape(window["label"])} · Notices remaining at each step</p></div>
+          <ul class="tt-ranking tt-stages">{lines}</ul>
+        </section>
+        '''
+    step = max(1, ceil((largest + 1) / 40) * 10)
     ceiling = 4 * step
     legend = "".join(f'<span><i class="tt-{key}"></i>{label}</span>' for key, label in STAGES)
     ticks = "".join(f'<span style="--position:{level * 25}%">{level * step}</span>' for level in range(5))
@@ -105,8 +119,8 @@ def country_chart(countries, matches):
     '''
 
 
-def tender_cards(rows):
-    cards = []
+def tender_table(rows):
+    records = []
     for row in rows:
         time = str(row["deadline_time_local"] or "")
         offset = str(row["deadline_utc_offset"] or "")
@@ -121,17 +135,30 @@ def tender_cards(rows):
         )
         fields = "".join(f'<div><dt>{name}</dt><dd>{escape(str(value or "Not supplied"))}</dd></div>' for name, value in details)
         url = urlsplit(str(row["url"]))
-        link = (f'<a href="{escape(url.geturl())}" target="_blank" rel="noopener noreferrer">World Bank notice</a>'
-                if url.scheme == "https" and url.netloc == "projects.worldbank.org" else "")
-        cards.append(f'''
-        <article class="tt-tender">
-          <div class="tt-tags"><span>{escape(short_country(row["country"]))}</span>
-            <span>{escape(row["category"] or "Category unavailable")}</span></div>
-          <h3>{escape(row["title"])}</h3>
-          <p class="tt-buyer">{escape(row["buyer"] or "Buyer not supplied")}</p>
-          <div class="tt-tender-meta"><span>Deadline <strong>{format_date(row["deadline_date"])}</strong>
-            {f'<small>{escape(deadline_time)}</small>' if deadline_time else ''}</span>{link}</div>
-          <details><summary>Tender details</summary><dl>{fields}</dl></details>
-        </article>
+        link = (f'<a href="{escape(url.geturl())}" target="_blank" rel="noopener noreferrer" '
+                f'aria-label="Open World Bank notice {escape(str(row["notice_id"]))}">Open notice</a>'
+                if url.scheme == "https" and url.netloc == "projects.worldbank.org" else "Unavailable")
+        records.append(f'''
+        <tr>
+          <th scope="row"><span class="tt-tender-title">{escape(row["title"])}</span>
+            <details><summary>Tender details</summary><dl>{fields}</dl></details></th>
+          <td class="tt-deadline"><strong>{format_date(row["deadline_date"])}</strong>
+            {f'<small>{escape(deadline_time)}</small>' if deadline_time else ''}</td>
+          <td title="{escape(row["country"])}">{escape(short_country(row["country"]))}</td>
+          <td>{escape(row["buyer"] or "Not supplied")}</td>
+          <td>{escape(row["category"] or "Not supplied")}</td>
+          <td>{link}</td>
+        </tr>
         ''')
-    return f'<div class="tt-results">{"".join(cards)}</div>'
+    return f'''
+    <p class="tt-scroll-hint">Scroll the table to see all columns.</p>
+    <div class="tt-table-wrap" role="region" aria-label="Tender results" tabindex="0">
+      <table class="tt-table" aria-label="Matched procurement notices">
+        <colgroup><col class="tt-col-title"><col class="tt-col-deadline"><col class="tt-col-country">
+          <col class="tt-col-buyer"><col class="tt-col-category"><col class="tt-col-source"></colgroup>
+        <thead><tr><th scope="col">Tender title</th><th scope="col">Deadline</th><th scope="col">Country</th>
+          <th scope="col">Buyer</th><th scope="col">Category</th><th scope="col">Source</th></tr></thead>
+        <tbody>{''.join(records)}</tbody>
+      </table>
+    </div>
+    '''

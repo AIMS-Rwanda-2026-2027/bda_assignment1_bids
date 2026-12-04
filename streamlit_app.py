@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 from dashboard.build_data import build
-from dashboard.streamlit_layout import format_date, hero_html, overview_html, short_country, tender_cards
+from dashboard.streamlit_layout import format_date, hero_html, overview_html, short_country, tender_table
 from tender_tracker.__main__ import DEFAULT_USER_AGENT, KIGALI
 from tender_tracker.digest import CSV_FIELDS, csv_bytes, select, tender_rows
 from tender_tracker.notices import folded, latest_versions
@@ -64,6 +64,7 @@ def filter_rows(rows, query, countries, categories, sort_by):
         )
 
     return sorted(matches, key=deadline)
+
 
 def data_controls():
     """Load the chosen feed and limit the view to its selected publication window."""
@@ -125,7 +126,7 @@ def explore_tenders(rows, countries):
     if len(results) > page_size:
         page = st.selectbox("Results page", range(1, (len(results) - 1) // page_size + 2), width=155)
         results = results[(page - 1) * page_size:page * page_size]
-    st.html(tender_cards(results))
+    st.html(tender_table(results))
 
 
 def main():
@@ -134,8 +135,11 @@ def main():
     st.html(hero_html())
     windows, countries, rows, status = data_controls()
     st.html(f'<p class="tt-source">{status}</p>')
-    st.html(overview_html(windows, countries, rows))
+    metrics, charts = overview_html(windows, countries, rows)
+    st.html(metrics)
     explore_tenders(rows, countries)
+    st.subheader("Screening and country breakdown", anchor=False)
+    st.html(charts)
     st.caption("Source: World Bank Procurement Notices API · Review the original notice before bidding.")
 
 

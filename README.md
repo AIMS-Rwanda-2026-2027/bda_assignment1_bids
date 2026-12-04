@@ -13,7 +13,7 @@ python3 -m pip install -r requirements.txt
 python3 -m streamlit run streamlit_app.py
 ```
 
-In the Streamlit dashboard, use the controls above the charts to choose **Historical replay** or **Live API**. Select a publication window or refresh the rolling live lookback. Live requests use a 15-minute cache. Use **Tender details** to expand each result, and choose light or dark under **Settings** in Streamlit’s menu. The app has no SMTP settings or delivery history. Its Community Cloud entry point is `streamlit_app.py` on `main`. [Open the Streamlit dashboard](https://group-7-bda-bids.streamlit.app/)
+In the Streamlit dashboard, use the controls above the results to choose **Historical replay** or **Live API**. Select a publication window or refresh the rolling live lookback. Live requests use a 15-minute cache. The results table wraps long titles, and **Tender details** inside each row shows the project, notice type and keywords. Choose light or dark under **Settings** in Streamlit’s menu. Its Community Cloud entry point is `streamlit_app.py` on `main`. [Open the Streamlit dashboard](https://group-7-bda-bids.streamlit.app/)
 
 ## Run it
 
@@ -53,6 +53,8 @@ python3 run_tracker.py --send
 `--test-email` sends a header-only CSV to the `SMTP_USER` mailbox and leaves the production delivery state alone. `--check-email-config` checks required settings locally. `--send` fetches and emails a live digest to `TEAM_EMAILS` and commits the successful run. The SMTP implementation lives in `src/tender_tracker/digest.py`, and `run_tracker.py` is the entry point.
 
 We chose cron on an always-on Linux host to reuse the local SQLite database and SMTP settings. The job runs Monday and Thursday at 08:00 Kigali time. In [the cron example](docs/cron.example), choose `0 8` for a Kigali host, `0 9` for a Nairobi/EAT host, or `0 6` for a UTC host. These are the same instant. Cronie also supports `CRON_TZ=Africa/Kigali`. Replace both paths and add just one job with `crontab -e`. Verify with `crontab -l` and check `tracker.log` after the first scheduled run.
+
+To send a digest on demand, run `python3 run_tracker.py --send` from the project folder on that host. It shares the scheduled job’s delivery history when both use the same `.state/tracker.sqlite3`. The **Refresh live data** button updates the dashboard view.
 
 ## How it works
 

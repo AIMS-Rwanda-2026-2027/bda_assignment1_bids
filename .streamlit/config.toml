@@ -1,5 +1,6 @@
 [theme]
 primaryColor = "#278263"
+baseFontSize = 17
 
 [theme.light]
 backgroundColor = "#f8faf7"
