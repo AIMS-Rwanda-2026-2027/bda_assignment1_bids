@@ -21,16 +21,15 @@
   };
   update();
   preference.addEventListener('change', update);
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', update, {once: true});
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('#theme-toggle')) return;
+    chosen = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try {
+      localStorage.setItem(storageKey, chosen);
+    } catch {
+      // The selected theme already applies to the current view.
+    }
     update();
-    document.getElementById('theme-toggle').addEventListener('click', () => {
-      chosen = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem(storageKey, chosen);
-      } catch {
-        // The selected theme already applies to the current view.
-      }
-      update();
-    });
   });
 })();
