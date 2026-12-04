@@ -21,7 +21,7 @@
 .tt-page-heading h1 { color: var(--tt-ink); margin: .35rem 0 .37rem; padding: 0; font-size: clamp(1.95rem, 3.5vw, 3.15rem); line-height: 1.08; font-weight: 735; letter-spacing: -.045em; }
 .tt-source, .tt-result-meta { color: var(--tt-muted); margin: 0; font-size: .93rem; line-height: 1.45; }
 .tt-source strong, .tt-result-meta strong { color: var(--tt-ink); }
-.st-key-tt_filters { border-top: 1px solid var(--tt-line); padding-top: .85rem; }
+.st-key-tt_filters { padding-bottom: .15rem; }
 .st-key-tt_data_controls label p, .st-key-tt_filters label p { font-size: .97rem; font-weight: 660; }
 .st-key-tt_data_controls button, .st-key-tt_data_controls [role="combobox"],
 .st-key-tt_filters input, .st-key-tt_filters [role="combobox"] { font-size: .95rem; }

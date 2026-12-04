@@ -60,21 +60,19 @@ def filter_rows(rows, query, countries, categories):
 
 def data_controls():
     """Load the chosen feed and limit the view to its selected publication window."""
+    days = None
     with st.sidebar.container(key="tt_data_controls"):
         source = st.segmented_control("Data source", ["Local replay", "Live API"],
                                       default="Local replay", required=True, width="stretch")
         if source == "Live API":
             days = st.selectbox("Publication lookback", [7, 14, 30], index=1,
                                 format_func=lambda count: f"Last {count} days")
-            refresh = st.button("Refresh live data", width="stretch")
         else:
             view = replay_view()
             choices = {item["label"]: item["id"] for item in view["windows"]}
             selected = st.selectbox("Publication window", ["All windows", *choices])
 
-    if source == "Live API":
-        if refresh:
-            live_view.clear(days)
+    if days is not None:
         try:
             view = live_view(days)
         except (OSError, ValueError, KeyError):
@@ -83,7 +81,7 @@ def data_controls():
             selected = "All windows"
         else:
             status = f"<strong>Live API</strong> · Updated {escape(view['captured'])}"
-            return view["windows"], view["countries"], view["notices"], status
+            return view["windows"], view["countries"], view["notices"], status, days
 
     windows = view["windows"]
     rows = view["notices"]
@@ -93,7 +91,7 @@ def data_controls():
         rows = [row for row in rows if row["window"] == window_id]
     period = "16 Nov–3 Dec" if selected == "All windows" else selected
     status = f"<strong>Local replay</strong> · {escape(period)} 2026"
-    return windows, view["countries"], rows, status
+    return windows, view["countries"], rows, status, days
 
 
 FILTER_KEYS = ("tt_query", "tt_countries", "tt_categories")
@@ -105,23 +103,21 @@ def clear_filters():
 
 
 def tender_filters(rows, countries):
-    with st.sidebar.container(key="tt_filters"):
-        st.markdown("**Filters**")
-        query = st.text_input("Search", placeholder="Title, buyer or reference", key=FILTER_KEYS[0])
-        locations = st.multiselect("Countries", countries, format_func=short_country, key=FILTER_KEYS[1])
+    with st.container(key="tt_filters", horizontal=True, vertical_alignment="bottom"):
+        query = st.text_input("Search", placeholder="Title, buyer or reference", key=FILTER_KEYS[0], width=360)
+        locations = st.multiselect("Countries", countries, format_func=short_country, key=FILTER_KEYS[1], width=205)
         categories = st.multiselect("Categories", sorted({row["category"] for row in rows if row["category"]}),
-                                    key=FILTER_KEYS[2])
+                                    key=FILTER_KEYS[2], width=220)
         if query or locations or categories:
-            st.button("Clear filters", on_click=clear_filters, width="stretch")
-    with st.sidebar.expander("Deadline colors"):
-        st.html(deadline_legend())
+            st.button("Clear filters", on_click=clear_filters)
     return query, locations, categories
 
 
-def explore_tenders(rows, filters, windows):
+def explore_tenders(rows, countries, windows):
+    st.subheader("Tenders", anchor=False)
+    filters = tender_filters(rows, countries)
     as_of = evaluation_time(windows, datetime.now(KIGALI))
     results = order_by_deadline(filter_rows(rows, *filters), as_of)
-    st.subheader("Tenders", anchor=False)
     if not results:
         st.info("No tenders match your filters." if rows else "No matches in this window.")
         return
@@ -148,13 +144,17 @@ def main():
     st.set_page_config(page_title="East Africa Tender Tracker", page_icon="📊", layout="wide",
                        initial_sidebar_state="auto")
     st.html(ROOT / "dashboard" / "streamlit.css")
-    heading = st.container()
-    windows, countries, rows, status = data_controls()
-    filters = tender_filters(rows, countries)
-    heading.html(heading_html(status))
+    heading = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="bottom")
+    windows, countries, rows, status, live_days = data_controls()
+    with st.sidebar.expander("Deadline labels"):
+        st.html(deadline_legend())
+    with heading:
+        st.html(heading_html(status))
+        if live_days is not None:
+            st.button("Refresh live data", on_click=live_view.clear, args=(live_days,))
     metrics, charts = overview_html(windows, countries, rows)
     st.html(metrics)
-    explore_tenders(rows, filters, windows)
+    explore_tenders(rows, countries, windows)
     st.html(charts)
     st.caption("[World Bank Procurement Notices](https://datacatalog.worldbank.org/search/dataset/0037795/world-bank-procurement-notices)")
 
