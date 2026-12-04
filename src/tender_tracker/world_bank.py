@@ -43,17 +43,25 @@ class WorldBank:
             API_URL + "?" + urlencode(params),
             headers={"User-Agent": self.user_agent, "Accept": "application/json"},
         )
-        for attempt in range(3):
-            time.sleep(0.5 if attempt == 0 else 2 ** attempt)
+        time.sleep(0.5)
+        for retry_delay in (2, 4):
             try:
-                with urlopen(request, timeout=30) as response:
-                    return json.load(response)
+                return self._read_json(request)
             except HTTPError as error:
-                if attempt == 2 or error.code not in {429, 500, 502, 503, 504}:
+                if error.code not in {429, 500, 502, 503, 504}:
                     raise
             except (URLError, TimeoutError):
-                if attempt == 2:
-                    raise
+                pass
+            time.sleep(retry_delay)
+        return self._read_json(request)
+
+    @staticmethod
+    def _read_json(request: Request) -> dict:
+        with urlopen(request, timeout=30) as response:
+            payload = json.load(response)
+        if not isinstance(payload, dict):
+            raise ValueError("Expected a JSON object from the World Bank API")
+        return payload
 
     def notices(self, *, since: date | None = None, deadline_from: date | None = None):
         """Stop after the first older date in the verified descending publication sort."""

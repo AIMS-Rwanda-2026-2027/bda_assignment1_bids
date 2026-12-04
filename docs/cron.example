@@ -1,4 +1,15 @@
-# For an always-on Linux host whose cron daemon runs on UTC.
-# Monday and Thursday at 06:00 UTC / 08:00 Kigali time.
-# Replace the absolute project and Python paths, then install with crontab -e.
-0 6 * * 1,4 cd /opt/group7 && /usr/bin/python3 run_tracker.py --send >> tracker.log 2>&1
+# Copy one job line into your user crontab with crontab -e.
+# Use your absolute project directory and Python path in place of the examples.
+# Monday and Thursday at 08:00 Africa/Kigali (CAT, UTC+2).
+# For a host whose cron daemon uses Africa/Kigali:
+0 8 * * 1,4 cd /opt/group7 && /usr/bin/python3 run_tracker.py --send >> tracker.log 2>&1
+
+# Alternatives for that same instant. Uncomment one instead of the job above.
+# Host uses UTC:
+# 0 6 * * 1,4 cd /opt/group7 && /usr/bin/python3 run_tracker.py --send >> tracker.log 2>&1
+# Host uses Africa/Nairobi (EAT, UTC+3):
+# 0 9 * * 1,4 cd /opt/group7 && /usr/bin/python3 run_tracker.py --send >> tracker.log 2>&1
+
+# On Cronie, you may also set CRON_TZ=Africa/Kigali above the 08:00 job
+# or CRON_TZ=Africa/Nairobi above a job written in EAT. Standard Debian cron
+# follows the daemon timezone. It does not use CRON_TZ to fire jobs.

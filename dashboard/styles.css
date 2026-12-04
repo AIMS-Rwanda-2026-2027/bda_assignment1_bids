@@ -174,3 +174,104 @@ dd { font-size: .94rem; margin: 3px 0 0; overflow-wrap: anywhere; }
   .methodology { grid-template-columns: minmax(0, 1fr); }
   .source-link { max-width: 93px; }
 }
+/* Theme tokens and screen surfaces */
+:root {
+  --action: #144d3b;
+  --action-hover: #0c3b2c;
+  --action-text: #ffffff;
+  --input-line: #cbd9ce;
+  --placeholder: #60756d;
+  --gridline: #e4ece4;
+  --track: #e6eee7;
+  --table-head: #eef4ee;
+  --row-hover: #f7faf6;
+  --goods-surface: #f8ead9;
+  --goods-text: #734519;
+  --hero-glow: #226b51;
+  --hero-edge: #083229;
+  --hero-ink: #f7fff8;
+  --hero-copy: #d4e9da;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #101915;
+  --paper: #17251f;
+  --ink: #f0f7f1;
+  --body: #bdcec2;
+  --green: #65c59b;
+  --deep: #9bdebd;
+  --pale: #234536;
+  --line: #30473b;
+  --screened: #6a997f;
+  --open: #54bd95;
+  --match: #efaa64;
+  --action: #a7e2c3;
+  --action-hover: #c4efda;
+  --action-text: #122d22;
+  --input-line: #526c5f;
+  --placeholder: #adbdaf;
+  --gridline: #293e33;
+  --track: #2c4236;
+  --table-head: #23352c;
+  --row-hover: #20332a;
+  --goods-surface: #543a26;
+  --goods-text: #ffe0b4;
+  --hero-glow: #245342;
+  --hero-edge: #14291f;
+}
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.theme-toggle { display: grid; align-items: center; justify-items: center; width: 38px; height: 38px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--deep); }
+.theme-toggle span { font-size: 1.24rem; line-height: 1; }
+.theme-toggle:hover { background: var(--pale); }
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--hero-ink);
+  padding: clamp(22px, 3.7vw, 44px);
+  margin-block: clamp(15px, 3vw, 32px) 17px;
+  background: radial-gradient(ellipse at 86% 105%, var(--hero-glow), transparent 54%), var(--hero-edge);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  background: repeating-radial-gradient(ellipse at center, transparent 0 18px, #c8e9d224 19px 20px);
+  mask-image: linear-gradient(100deg, #000, transparent 88%);
+  transform: rotate(-24deg);
+  inset: -110% -30% -160% 62%;
+  pointer-events: none;
+}
+.hero .intro, .hero .window-control { color: var(--hero-copy); }
+.hero .snapshot-label { color: #d5eedd; }
+.hero .snapshot-label span { background: #8cd5ae; }
+select, input { border-color: var(--input-line); }
+select { background-image: linear-gradient(45deg, transparent 50%, var(--body) 50%), linear-gradient(135deg, var(--body) 50%, transparent 50%); }
+input::placeholder { color: var(--placeholder); }
+.emphasis { background: var(--action); border-color: var(--action); color: var(--action-text); }
+.emphasis small, .emphasis p { color: var(--action-text); }
+.gridlines i { border-color: var(--gridline); }
+.window-bar:hover, .window-bar[aria-pressed=true] { background: var(--pale); }
+.country-track { background: var(--track); }
+.primary { background: var(--action); border-color: var(--action); color: var(--action-text); }
+.primary:hover:not(:disabled) { background: var(--action-hover); }
+th { background: var(--table-head); color: var(--ink); }
+tr:hover td { background: var(--row-hover); }
+.category.goods { background: var(--goods-surface); color: var(--goods-text); }
+.bar, .country-fill { transform-origin: bottom; animation: chart-enter .52s cubic-bezier(.21,.71,.22,1) both; }
+.country-fill { transform-origin: left; animation-name: country-enter; }
+.window-bar, .country-row, .source-link, .theme-toggle, .button { transition: background-color .17s ease, color .17s ease; }
+.window-bar:hover .bar, .window-bar:focus-visible .bar { filter: saturate(1.25); }
+@keyframes chart-enter { from { transform: scaleY(.03); opacity: .5; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes country-enter { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 640px) {
+  .header-actions { gap: 5px; }
+  .theme-toggle { width: 34px; height: 34px; }
+  .hero { border-radius: 15px; }
+  .hero::before { inset: -85% -70% -110% 51%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

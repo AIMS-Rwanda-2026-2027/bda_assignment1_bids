@@ -23,6 +23,7 @@ CSV_FIELDS = (
     "deadline_utc_offset", "url", "bid_reference", "matched_keywords", "digest_status",
 )
 COUNTRY_FIELDS = ("country", "new_notices", "updated_notices")
+SMTP_REQUIRED = ("SMTP_USER", "SMTP_PASSWORD", "TEAM_EMAILS")
 
 
 def signature(notice: Notice) -> str:
@@ -77,13 +78,8 @@ def csv_bytes(fields, rows) -> bytes:
     return stream.getvalue().encode("utf-8-sig")
 
 
-def write_digest(matches, directory, tag, start, as_of, sender, recipients):
-    counts = Counter((notice.country, status) for notice, _, status, _ in matches)
-    summary = [
-        (country, counts[country, "new"], counts[country, "updated"])
-        for country in COUNTRIES.values()
-    ]
-    rows = [
+def tender_rows(matches):
+    return [
         (
             n.notice_id, n.title, n.notice_type, n.country, n.project_name, n.project_id,
             n.buyer, n.category, n.published, n.deadline, n.deadline_time,
@@ -91,8 +87,16 @@ def write_digest(matches, directory, tag, start, as_of, sender, recipients):
         )
         for n, words, status, _ in matches
     ]
+
+
+def write_digest(matches, directory, tag, start, as_of, sender, recipients, *, test=False):
+    counts = Counter((notice.country, status) for notice, _, status, _ in matches)
+    summary = [
+        (country, counts[country, "new"], counts[country, "updated"])
+        for country in COUNTRIES.values()
+    ]
     csv_path = directory / f"tenders_{tag}.csv"
-    csv_data = csv_bytes(CSV_FIELDS, rows)
+    csv_data = csv_bytes(CSV_FIELDS, tender_rows(matches))
     atomic_write(csv_path, csv_data)
     atomic_write(directory / f"countries_{tag}.csv", csv_bytes(COUNTRY_FIELDS, summary))
 
@@ -109,6 +113,9 @@ def write_digest(matches, directory, tag, start, as_of, sender, recipients):
         "The attachment is sorted by deadline. Verify details at the linked notice before bidding.",
         "Source: World Bank Procurement Notices API, https://search.worldbank.org/api/v2/procnotices",
     ]
+    if test:
+        email.replace_header("Subject", f"Group 7 Tender Tracker | SMTP test | {as_of}")
+        lines.insert(0, "Delivery test. This message contains a header-only CSV and does not record a tracker run.")
     email.set_content("\n".join(lines))
     email.add_attachment(csv_data, maintype="text", subtype="csv", filename=csv_path.name)
     atomic_write(directory / f"digest_{tag}.eml", email.as_bytes())
@@ -130,6 +137,11 @@ def load_env(path):
                 value = value[1:-1]
             values[key.strip()] = value
     return values | os.environ
+
+
+def missing_email_settings(config, recipients):
+    return [name for name in SMTP_REQUIRED
+            if not (recipients if name == "TEAM_EMAILS" else config.get(name, "").strip())]
 
 
 def send_email(email, config, recipients):

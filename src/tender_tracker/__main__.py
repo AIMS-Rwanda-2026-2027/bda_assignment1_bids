@@ -9,7 +9,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from itertools import chain
 from pathlib import Path
 
-from .digest import load_env, select, send_email, write_digest
+from .digest import load_env, missing_email_settings, select, send_email, write_digest
 from .notices import latest_versions
 from .world_bank import WorldBank
 
@@ -28,8 +28,10 @@ def cli(argv):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--send", action="store_true", help="send via SMTP and save the successful run")
     mode.add_argument("--track", action="store_true", help="save the run locally without sending an email")
+    mode.add_argument("--check-email-config", action="store_true", help="check required SMTP settings locally")
+    mode.add_argument("--test-email", action="store_true", help="send one test email to SMTP_USER without changing delivery history")
     args = parser.parse_args(argv)
-    if args.as_of and (not args.since or args.send or args.track):
+    if args.as_of and (not args.since or args.send or args.track or args.check_email_config or args.test_email):
         parser.error("--as-of requires --since and runs as a stateless preview")
     return args
 
@@ -70,12 +72,28 @@ def run(args):
     config = load_env(args.env_file)
     sender = config.get("SMTP_FROM") or config.get("SMTP_USER") or "tender-tracker@example.invalid"
     recipients = [value.strip() for value in config.get("TEAM_EMAILS", "").split(",") if value.strip()]
+    if args.test_email:
+        login = config.get("SMTP_USER", "").strip()
+        if "@" not in login or any(char.isspace() for char in login):
+            raise ValueError("--test-email requires SMTP_USER to be the sender's email address")
+        recipients = [login]
+    if args.check_email_config or args.send or args.test_email:
+        missing = missing_email_settings(config, recipients)
+        if missing:
+            raise ValueError(f"Missing email settings in {args.env_file} or the environment: {', '.join(missing)}")
+    if args.check_email_config:
+        logging.info("Required email settings are present for %d recipient(s). SMTP has not been contacted.", len(recipients))
+        return 0
+    if args.test_email:
+        now = datetime.now(KIGALI)
+        tag = now.strftime("%Y-%m-%d_%H%M%S_%f")
+        email = write_digest([], args.output_dir, tag, now.date(), now.date(), sender, recipients, test=True)
+        send_email(email, config, recipients)
+        logging.info("SMTP accepted the test digest for the login mailbox.")
+        return 0
     if args.as_of:
         sender = "tender-tracker@example.invalid"
         recipients = []
-    if args.send and (not config.get("SMTP_USER") or not config.get("SMTP_PASSWORD") or not recipients):
-        raise ValueError("--send requires SMTP_USER, SMTP_PASSWORD and TEAM_EMAILS in .env or the environment")
-
     now = datetime.combine(args.as_of, time.max, KIGALI) if args.as_of else datetime.now(KIGALI)
     if args.since and args.since > now.date():
         raise ValueError("--since must be on or before the run date")

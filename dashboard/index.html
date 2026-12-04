@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#f2f5ef">
   <title>East Africa Tender Tracker · Group 7</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
   <script defer src="data.js"></script>
   <script defer src="dashboard.js"></script>
 </head>
@@ -23,14 +24,17 @@
         <a href="#opportunities">Opportunities</a>
         <a href="#methodology">Methodology</a>
       </nav>
-      <a class="source-link" href="https://datacatalog.worldbank.org/search/dataset/0037795/world-bank-procurement-notices" target="_blank" rel="noopener">World Bank data</a>
+      <div class="header-actions">
+        <a class="source-link" href="https://datacatalog.worldbank.org/search/dataset/0037795/world-bank-procurement-notices" target="_blank" rel="noopener">World Bank data</a>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" title="Switch to dark theme"><span aria-hidden="true">☾</span></button>
+      </div>
     </div>
   </header>
   <main class="shell" id="main-content">
     <section id="overview" aria-labelledby="page-title">
       <div class="hero">
         <div>
-          <p class="snapshot-label"><span aria-hidden="true"></span> Historical snapshot · 3 December 2026</p>
+          <p class="snapshot-label"><span aria-hidden="true"></span> Historical replay · 16 Nov–3 Dec 2026</p>
           <h1 id="page-title">East Africa Tender Tracker</h1>
           <p class="intro">Explore public tenders for data, surveys, evaluation and ICT across six countries.</p>
         </div>

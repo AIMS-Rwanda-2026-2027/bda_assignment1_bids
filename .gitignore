@@ -95,6 +95,10 @@ _build/
 src/*/_version.py
 
 # Tender Tracker runtime files and secrets
+.env*
+!.env.example
+.streamlit/secrets.toml
+.~lock.*#
 .venv/
 .state/
 outputs/*.eml

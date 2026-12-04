@@ -9,6 +9,7 @@ from email.parser import BytesParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 from tender_tracker.__main__ import KIGALI, cli, run
 from tender_tracker.digest import select, signature
@@ -35,6 +36,26 @@ def row(notice_id="OP0048", *, day="2026-12-01", deadline="2026-12-12", title="D
 
 
 class ScreeningTests(unittest.TestCase):
+    def test_retry_eventually_returns_or_raises(self):
+        client = WorldBank("Group7 test")
+        transient = URLError("temporary")
+        with patch("tender_tracker.world_bank.time.sleep") as sleep, \
+                patch.object(client, "_read_json", side_effect=[transient, transient, {"total": "0"}]) as read:
+            self.assertEqual(client._get({}), {"total": "0"})
+            self.assertEqual(read.call_count, 3)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [0.5, 2, 4])
+        with patch("tender_tracker.world_bank.time.sleep"), \
+                patch.object(client, "_read_json", side_effect=transient) as read:
+            with self.assertRaises(URLError):
+                client._get({})
+            self.assertEqual(read.call_count, 3)
+        forbidden = HTTPError("https://example.invalid", 403, "Forbidden", {}, None)
+        with patch("tender_tracker.world_bank.time.sleep"), \
+                patch.object(client, "_read_json", side_effect=forbidden) as read:
+            with self.assertRaises(HTTPError):
+                client._get({})
+            self.assertEqual(read.call_count, 1)
+
     def test_keyword_boundaries_and_french(self):
         self.assertEqual(keyword_matches("Update of metadata"), ())
         self.assertEqual(keyword_matches("ÉVALUATION et enquête sur les données"),
@@ -77,6 +98,19 @@ class ScreeningTests(unittest.TestCase):
 
 
 class DeliveryTests(unittest.TestCase):
+    def test_test_email_never_uses_team_recipients_or_production_state(self):
+        with TemporaryDirectory() as temp, patch.dict(os.environ, {
+            "SMTP_USER": "sender@example.invalid", "SMTP_PASSWORD": "test-only",
+            "TEAM_EMAILS": "group7@example.invalid",
+        }), patch.object(WorldBank, "notices") as source, patch("tender_tracker.__main__.send_email") as send:
+            db = Path(temp) / "state.db"
+            args = cli(["--test-email", "--output-dir", temp, "--state-file", str(db)])
+            self.assertEqual(run(args), 0)
+            self.assertEqual(send.call_args.args[2], ["sender@example.invalid"])
+            self.assertIn("SMTP test", send.call_args.args[0]["Subject"])
+            source.assert_not_called()
+            self.assertFalse(db.exists())
+
     def test_repeat_amendment_and_smtp_failure(self):
         today = datetime.now(KIGALI).date()
         observed = [row(day=today.isoformat(), deadline="2099-12-12")]
