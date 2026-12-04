@@ -88,7 +88,7 @@
 .tt-tender { display: grid; gap: .63rem; }
 .tt-tags { display: flex; flex-wrap: wrap; gap: .375rem; }
 .tt-tags span { border: 1px solid var(--tt-line); background: var(--tt-page); color: var(--tt-muted); border-radius: .38rem; padding: .18rem .46rem; font-size: .78rem; font-weight: 680; }
-.tt-tender h3 { padding: 0; color: var(--tt-ink); font-size: 1.15rem; line-height: 1.32; word-break: normal; overflow-wrap: anywhere; }
+.tt-tender h3 { margin: 0; padding: 0; color: var(--tt-ink); font-size: 1.15rem; line-height: 1.32; word-break: normal; overflow-wrap: anywhere; }
 .tt-tender .tt-buyer { margin: 0; color: var(--tt-muted); font-size: .91rem; line-height: 1.37; overflow-wrap: anywhere; }
 .tt-tender-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .55rem; color: var(--tt-muted); font-size: .87rem; }
 .tt-tender-meta strong { color: var(--tt-ink); margin-left: .15rem; }
