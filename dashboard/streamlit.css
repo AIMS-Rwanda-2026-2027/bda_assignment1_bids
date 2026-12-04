@@ -89,7 +89,8 @@
 .tt-stages .tt-track { height: .74rem; }
 .tt-ranking li:hover .tt-track i { filter: saturate(1.3); }
 .st-key-tt_filters { padding-top: .2rem; }
-.tt-table-wrap { overflow-x: auto; border: 1px solid var(--tt-line); border-radius: var(--tt-radius); background: var(--tt-paper); }
+.tt-table-wrap { overflow-x: auto; scroll-margin-top: 4rem; border: 1px solid var(--tt-line); border-radius: var(--tt-radius); background: var(--tt-paper); }
+[data-testid="stDownloadButton"] button[kind="primary"] { color: light-dark(#fff, #11291f); }
 .tt-table-wrap:focus-visible { outline: 2px solid var(--tt-open); outline-offset: 2px; }
 .tt-table-wrap .tt-table { table-layout: fixed; width: 100%; min-width: 52rem; margin: 0; border-collapse: collapse; }
 .tt-col-title { width: 36%; }
