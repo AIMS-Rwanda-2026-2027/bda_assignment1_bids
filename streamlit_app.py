@@ -15,9 +15,9 @@ from dashboard.build_data import build
 from dashboard.deadlines import evaluation_time, order_by_deadline
 from dashboard.email_sender import show_email_sender
 from dashboard.streamlit_layout import deadline_legend, format_date, heading_html, overview_html, short_country, tender_table
-from tender_tracker.__main__ import DEFAULT_USER_AGENT, KIGALI
 from tender_tracker.digest import CSV_FIELDS, csv_bytes, select, tender_rows
 from tender_tracker.notices import folded, latest_versions
+from tender_tracker.runner import DEFAULT_USER_AGENT, KIGALI
 from tender_tracker.world_bank import COUNTRIES, WorldBank
 
 

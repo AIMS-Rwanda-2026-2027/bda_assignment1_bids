@@ -58,7 +58,7 @@ To send a digest on demand, run `python3 run_tracker.py --send` from the project
 
 ### Streamlit email sender
 
-Set `EMAIL_ADMIN_PASSWORD` to a strong, unique passcode in your local `.env`. In the dashboard, open **Email sender** in the sidebar, unlock it, and use **Add recipient** or **Send live digest**. The sender uses `SMTP_FROM` if configured, otherwise `SMTP_USER`. The digest uses the tracker's live collection window independently of dashboard filters. Added recipients are saved in `.state/tracker.sqlite3`, so local cron picks them up when it uses that same file.
+Set `EMAIL_ADMIN_PASSWORD` to a strong, unique passcode in your local `.env`. In the dashboard, open **Email sender** in the sidebar, unlock it, and use **Add recipient** or **Send live digest**. The sender uses `SMTP_FROM` if configured, otherwise `SMTP_USER`. The dashboard and CLI share the digest runner in `src/tender_tracker/runner.py`. The runner uses the live collection window independently of dashboard filters. Added recipients are saved in `.state/tracker.sqlite3`, so local cron picks them up when it uses that same file.
 
 For the hosted dashboard, open **Manage app → Settings → Secrets** and add an `[email]` section. Copy your SMTP settings, initial recipients, and admin passcode into it using TOML:
 

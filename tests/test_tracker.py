@@ -11,10 +11,10 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
-from tender_tracker.__main__ import KIGALI, cli, open_state, run
 from tender_tracker.digest import select, signature
 from tender_tracker.notices import keyword_matches, latest_versions
 from tender_tracker.recipients import add_team_recipient, team_recipients
+from tender_tracker.runner import KIGALI, cli, open_state, run
 from tender_tracker.world_bank import WorldBank
 
 
@@ -106,7 +106,7 @@ class DeliveryTests(unittest.TestCase):
             "TEAM_EMAILS": "group7@example.invalid",
         }
         with TemporaryDirectory() as temp, patch.object(WorldBank, "notices", return_value=iter(())), \
-                patch("tender_tracker.__main__.send_email") as send:
+                patch("tender_tracker.runner.send_email") as send:
             state = Path(temp) / "state.db"
             open_state(state, True).close()
             self.assertEqual(team_recipients(config, state), ["group7@example.invalid"])
@@ -123,7 +123,7 @@ class DeliveryTests(unittest.TestCase):
         with TemporaryDirectory() as temp, patch.dict(os.environ, {
             "SMTP_USER": "sender@example.invalid", "SMTP_PASSWORD": "test-only",
             "TEAM_EMAILS": "group7@example.invalid",
-        }), patch.object(WorldBank, "notices") as source, patch("tender_tracker.__main__.send_email") as send:
+        }), patch.object(WorldBank, "notices") as source, patch("tender_tracker.runner.send_email") as send:
             db = Path(temp) / "state.db"
             args = cli(["--test-email", "--output-dir", temp, "--state-file", str(db)])
             self.assertEqual(run(args), 0)
@@ -139,7 +139,7 @@ class DeliveryTests(unittest.TestCase):
             "SMTP_USER": "sender@example.invalid", "SMTP_PASSWORD": "test-only",
             "TEAM_EMAILS": "group7@example.invalid",
         }), patch.object(WorldBank, "notices", side_effect=lambda **_: iter(observed)), \
-                patch("tender_tracker.__main__.send_email") as send:
+                patch("tender_tracker.runner.send_email") as send:
             folder = Path(temp)
             args = cli(["--since", today.isoformat(), "--state-file", str(folder / "state.db"),
                         "--output-dir", str(folder), "--send"])

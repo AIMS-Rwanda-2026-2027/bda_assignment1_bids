@@ -8,9 +8,9 @@ import sqlite3
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
-from tender_tracker.__main__ import cli, run
 from tender_tracker.digest import load_env, missing_email_settings
 from tender_tracker.recipients import add_team_recipient, team_recipients
+from tender_tracker.runner import cli, run
 
 ADMIN_SESSION = "tt_email_admin"
 
