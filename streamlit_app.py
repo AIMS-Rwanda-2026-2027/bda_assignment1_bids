@@ -13,7 +13,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 from dashboard.build_data import build
 from dashboard.deadlines import evaluation_time, order_by_deadline
-from dashboard.streamlit_layout import deadline_legend, format_date, hero_html, overview_html, short_country, tender_table
+from dashboard.streamlit_layout import deadline_legend, format_date, heading_html, overview_html, short_country, tender_table
 from tender_tracker.__main__ import DEFAULT_USER_AGENT, KIGALI
 from tender_tracker.digest import CSV_FIELDS, csv_bytes, select, tender_rows
 from tender_tracker.notices import folded, latest_versions
@@ -35,7 +35,6 @@ def live_view(days):
     rows = [dict(zip(CSV_FIELDS, row)) for row in tender_rows(matched)]
     return {
         "captured": now.strftime("%d %b %Y, %H:%M Kigali"),
-        "start": start.isoformat(),
         "windows": [dict(id="live", label=f"Last {days} days", screened=screened,
                          open=opened, matches=len(rows))],
         "notices": rows,
@@ -61,17 +60,17 @@ def filter_rows(rows, query, countries, categories):
 
 def data_controls():
     """Load the chosen feed and limit the view to its selected publication window."""
-    with st.container(key="tt_data_controls", horizontal=True, vertical_alignment="bottom", gap="medium"):
-        source = st.segmented_control("Data source", ["Historical replay", "Live API"],
-                                      default="Historical replay", required=True)
+    with st.sidebar.container(key="tt_data_controls"):
+        source = st.segmented_control("Data source", ["Local replay", "Live API"],
+                                      default="Local replay", required=True, width="stretch")
         if source == "Live API":
             days = st.selectbox("Publication lookback", [7, 14, 30], index=1,
-                                format_func=lambda count: f"Last {count} days", width=220)
-            refresh = st.button("Refresh live data")
+                                format_func=lambda count: f"Last {count} days")
+            refresh = st.button("Refresh live data", width="stretch")
         else:
             view = replay_view()
             choices = {item["label"]: item["id"] for item in view["windows"]}
-            selected = st.selectbox("Publication window", ["All windows", *choices], width=250)
+            selected = st.selectbox("Publication window", ["All windows", *choices])
 
     if source == "Live API":
         if refresh:
@@ -79,11 +78,11 @@ def data_controls():
         try:
             view = live_view(days)
         except (OSError, ValueError, KeyError):
-            st.warning("The World Bank API is unavailable. Showing the bundled historical replay.")
+            st.warning("World Bank API unavailable. Showing local replay.")
             view = replay_view()
             selected = "All windows"
         else:
-            status = f"<strong>Live API</strong> · Since {format_date(view['start'])} · Fetched {escape(view['captured'])}"
+            status = f"<strong>Live API</strong> · Updated {escape(view['captured'])}"
             return view["windows"], view["countries"], view["notices"], status
 
     windows = view["windows"]
@@ -92,35 +91,52 @@ def data_controls():
         window_id = choices[selected]
         windows = [item for item in windows if item["id"] == window_id]
         rows = [row for row in rows if row["window"] == window_id]
-    status = "<strong>Historical replay</strong> · 16 Nov–3 Dec 2026 · Deadlines evaluated at each cutoff"
+    period = "16 Nov–3 Dec" if selected == "All windows" else selected
+    status = f"<strong>Local replay</strong> · {escape(period)} 2026"
     return windows, view["countries"], rows, status
 
 
-def explore_tenders(rows, countries, windows):
-    st.subheader("Explore tenders", anchor=False)
-    with st.container(key="tt_filters"):
-        query = st.text_input("Search tenders", placeholder="Title, buyer, bid reference or keyword")
-        with st.container(horizontal=True, gap="medium"):
-            locations = st.multiselect("Countries", countries, format_func=short_country, width=275)
-            categories = st.multiselect("Categories", sorted({row["category"] for row in rows if row["category"]}),
-                                        width=275)
+FILTER_KEYS = ("tt_query", "tt_countries", "tt_categories")
+
+
+def clear_filters():
+    for key in FILTER_KEYS:
+        st.session_state.pop(key, None)
+
+
+def tender_filters(rows, countries):
+    with st.sidebar.container(key="tt_filters"):
+        st.markdown("**Filters**")
+        query = st.text_input("Search", placeholder="Title, buyer or reference", key=FILTER_KEYS[0])
+        locations = st.multiselect("Countries", countries, format_func=short_country, key=FILTER_KEYS[1])
+        categories = st.multiselect("Categories", sorted({row["category"] for row in rows if row["category"]}),
+                                    key=FILTER_KEYS[2])
+        if query or locations or categories:
+            st.button("Clear filters", on_click=clear_filters, width="stretch")
+    with st.sidebar.expander("Deadline colors"):
+        st.html(deadline_legend())
+    return query, locations, categories
+
+
+def explore_tenders(rows, filters, windows):
     as_of = evaluation_time(windows, datetime.now(KIGALI))
-    results = order_by_deadline(filter_rows(rows, query, locations, categories), as_of)
+    results = order_by_deadline(filter_rows(rows, *filters), as_of)
+    st.subheader("Tenders", anchor=False)
     if not results:
-        message = "Try a different search term, country or category." if rows else "This window has no open notices matching the title keywords."
-        st.info(f"No tenders match this view. {message}")
+        st.info("No tenders match your filters." if rows else "No matches in this window.")
         return
-    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
-        st.markdown(f"**{len(results)} of {len(rows)} {'tender' if len(rows) == 1 else 'tenders'}**")
+    with st.container(key="tt_result_tools", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+        count = str(len(rows)) if len(results) == len(rows) else f"{len(results)} of {len(rows)}"
+        unit = "tender" if len(rows) == 1 else "tenders"
+        st.html(f'<p class="tt-result-meta"><strong>{count} {unit}</strong> · As of {format_date(as_of.date())}</p>')
         exported_at = as_of.isoformat(timespec="seconds")
         export_rows = (
             [row[field] for field in CSV_FIELDS] + [deadline.label, exported_at]
             for row, deadline in results
         )
-        st.download_button("Download filtered CSV",
+        st.download_button("Download CSV",
                            csv_bytes((*CSV_FIELDS, "deadline_status", "deadline_status_as_of"), export_rows),
                            file_name="group7-tender-results.csv", mime="text/csv", type="primary")
-    st.html(deadline_legend(as_of, "end" in windows[0]))
     page_size = 12
     if len(results) > page_size:
         page = st.selectbox("Results page", range(1, (len(results) - 1) // page_size + 2), width=155)
@@ -129,17 +145,18 @@ def explore_tenders(rows, countries, windows):
 
 
 def main():
-    st.set_page_config(page_title="East Africa Tender Tracker", page_icon="📊", layout="wide")
+    st.set_page_config(page_title="East Africa Tender Tracker", page_icon="📊", layout="wide",
+                       initial_sidebar_state="auto")
     st.html(ROOT / "dashboard" / "streamlit.css")
-    st.html(hero_html())
+    heading = st.container()
     windows, countries, rows, status = data_controls()
-    st.html(f'<p class="tt-source">{status}</p>')
+    filters = tender_filters(rows, countries)
+    heading.html(heading_html(status))
     metrics, charts = overview_html(windows, countries, rows)
     st.html(metrics)
-    explore_tenders(rows, countries, windows)
-    st.subheader("Screening and country breakdown", anchor=False)
+    explore_tenders(rows, filters, windows)
     st.html(charts)
-    st.caption("Source: World Bank Procurement Notices API · Review the original notice before bidding.")
+    st.caption("[World Bank Procurement Notices](https://datacatalog.worldbank.org/search/dataset/0037795/world-bank-procurement-notices)")
 
 
 main()

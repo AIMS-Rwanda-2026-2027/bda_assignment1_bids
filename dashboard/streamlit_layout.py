@@ -23,13 +23,12 @@ def format_date(value):
     return f"{day.day} {day:%b %Y}"
 
 
-def hero_html():
-    return """
-    <header class="tt-hero">
-      <div class="tt-brand"><span class="tt-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        AIMS Rwanda · BDA Group 7</div>
-      <h1>East Africa<br class="tt-small-break"> Tender Tracker</h1>
-      <p>Find public procurement opportunities for data, surveys, evaluation and ICT across six countries.</p>
+def heading_html(status):
+    return f"""
+    <header class="tt-page-heading">
+      <span class="tt-brand">AIMS Rwanda · Group 7</span>
+      <h1>East Africa Tender Tracker</h1>
+      <p class="tt-source">{status}</p>
     </header>
     """
 
@@ -39,15 +38,15 @@ def overview_html(windows, countries, rows):
     opened = sum(item["open"] for item in windows)
     matches = Counter(item["country"] for item in rows)
     metrics = (
-        ("Screened", str(screened), "Latest versions reviewed"),
-        ("Open at cutoff", str(opened), "Published calls with time to bid"),
-        ("Keyword matches", str(len(rows)), "Relevant terms in the title"),
-        ("Countries with matches", f"{len(matches)} / {len(countries)}", "Across the selected window"),
+        ("Screened", str(screened)),
+        ("Open at cutoff", str(opened)),
+        ("Keyword matches", str(len(rows))),
+        ("Countries with matches", f"{len(matches)} / {len(countries)}"),
     )
     metric_cards = "".join(
         f'<article class="tt-metric{" tt-metric-focus" if name == "Keyword matches" else ""}">'
-        f'<p>{name}</p><strong>{value}</strong><small>{description}</small></article>'
-        for name, value, description in metrics
+        f'<p>{name}</p><strong>{value}</strong></article>'
+        for name, value in metrics
     )
     metrics = f'<div class="tt-metrics" aria-label="Selected window totals">{metric_cards}</div>'
     charts = f'<div class="tt-charts">{screening_chart(windows)}{country_chart(countries, matches)}</div>'
@@ -66,8 +65,7 @@ def screening_chart(windows):
         )
         return f'''
         <section class="tt-panel" aria-labelledby="tt-screening-heading">
-          <div class="tt-panel-heading"><h2 id="tt-screening-heading">From notices to matches</h2>
-            <p>{escape(window["label"])} · Notices remaining at each step</p></div>
+          <h2 id="tt-screening-heading">Screening</h2>
           <ul class="tt-ranking tt-stages">{lines}</ul>
         </section>
         '''
@@ -90,8 +88,7 @@ def screening_chart(windows):
                       f'<div class="tt-window-label" aria-hidden="true">{label}</div></div>')
     return f'''
     <section class="tt-panel" aria-labelledby="tt-screening-heading">
-      <div class="tt-panel-heading"><h2 id="tt-screening-heading">From notices to matches</h2>
-        <p>How many notices remained after each screening step.</p></div>
+      <h2 id="tt-screening-heading">Screening by window</h2>
       <div class="tt-legend" aria-hidden="true">{legend}</div>
       <div class="tt-plot"><div class="tt-ticks" aria-hidden="true">{ticks}</div>
         <div class="tt-plot-right"><div class="tt-gridlines" aria-hidden="true">{grid}</div>
@@ -114,8 +111,7 @@ def country_chart(countries, matches):
     )
     return f'''
     <section class="tt-panel" aria-labelledby="tt-country-heading">
-      <div class="tt-panel-heading"><h2 id="tt-country-heading">Matches by country</h2>
-        <p>Keyword matches in the selected publication window.</p></div>
+      <h2 id="tt-country-heading">Matches by country</h2>
       <ul class="tt-ranking">{lines}</ul>
     </section>
     '''
@@ -125,17 +121,13 @@ def deadline_badge(status):
     return f'<span class="tt-urgency tt-urgency-{status}">{STATUS_LABELS[status]}</span>'
 
 
-def deadline_legend(as_of, historical):
-    basis = "replay cutoff" if historical else f"{as_of:%H:%M} Kigali"
+def deadline_legend():
     return f'''
-    <div class="tt-deadline-guide">
-      <p><strong>Soonest open deadline first</strong> · As of {format_date(as_of.date())}, {basis}</p>
-      <ul aria-label="Deadline color guide">
-        <li>{deadline_badge("urgent")} Within {URGENT_DAYS} days</li>
-        <li>{deadline_badge("soon")} Over {URGENT_DAYS}, up to {SOON_DAYS} days</li>
-        <li>{deadline_badge("upcoming")} Over {SOON_DAYS} days</li>
-      </ul>
-    </div>
+    <ul class="tt-deadline-guide" aria-label="Deadline color guide">
+      <li>{deadline_badge("urgent")} ≤{URGENT_DAYS} days</li>
+      <li>{deadline_badge("soon")} &gt;{URGENT_DAYS} to {SOON_DAYS} days</li>
+      <li>{deadline_badge("upcoming")} &gt;{SOON_DAYS} days</li>
+    </ul>
     '''
 
 
@@ -162,7 +154,7 @@ def tender_table(rows):
         records.append(f'''
         <tr>
           <th scope="row"><span class="tt-tender-title">{escape(row["title"])}</span>
-            <details><summary>Tender details</summary><dl>{fields}</dl></details></th>
+            <details><summary>Details</summary><dl>{fields}</dl></details></th>
           <td class="tt-deadline"><strong>{deadline_date}</strong>
             {f'<small>{escape(deadline_time)}</small>' if deadline_time else ''}
             <div class="tt-deadline-status">{deadline_badge(deadline.status)}
@@ -174,12 +166,12 @@ def tender_table(rows):
         </tr>
         ''')
     return f'''
-    <p class="tt-scroll-hint">Scroll the table to see all columns.</p>
     <div class="tt-table-wrap" role="region" aria-label="Tender results" tabindex="0">
       <table class="tt-table" aria-label="Matched procurement notices">
         <colgroup><col class="tt-col-title"><col class="tt-col-deadline"><col class="tt-col-country">
           <col class="tt-col-buyer"><col class="tt-col-category"><col class="tt-col-source"></colgroup>
-        <thead><tr><th scope="col">Tender title</th><th scope="col" aria-sort="other">Deadline</th><th scope="col">Country</th>
+        <thead><tr><th scope="col">Tender title</th>
+          <th scope="col" aria-sort="other" aria-label="Deadline, soonest open tender first" title="Soonest open deadline first">Deadline <span class="tt-sort-mark" aria-hidden="true">↑</span></th><th scope="col">Country</th>
           <th scope="col">Buyer</th><th scope="col">Category</th><th scope="col">Source</th></tr></thead>
         <tbody>{''.join(records)}</tbody>
       </table>
