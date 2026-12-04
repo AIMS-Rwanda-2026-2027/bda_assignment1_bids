@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 from dashboard.build_data import build
-from dashboard.streamlit_layout import format_date, hero_html, overview_html, short_country, tender_table
+from dashboard.deadlines import evaluation_time, order_by_deadline
+from dashboard.streamlit_layout import deadline_legend, format_date, hero_html, overview_html, short_country, tender_table
 from tender_tracker.__main__ import DEFAULT_USER_AGENT, KIGALI
 from tender_tracker.digest import CSV_FIELDS, csv_bytes, select, tender_rows
 from tender_tracker.notices import folded, latest_versions
@@ -42,7 +43,7 @@ def live_view(days):
     }
 
 
-def filter_rows(rows, query, countries, categories, sort_by):
+def filter_rows(rows, query, countries, categories):
     words = re.findall(r"\S+", folded(query))
     matches = []
     for row in rows:
@@ -55,15 +56,7 @@ def filter_rows(rows, query, countries, categories, sort_by):
         ))
         if all(word in folded(searchable) for word in words):
             matches.append(row)
-    if sort_by == "Newest publication":
-        return sorted(matches, key=lambda row: row["publication_date"], reverse=True)
-
-    def deadline(row):
-        return datetime.fromisoformat(
-            f"{row['deadline_date']}T{row['deadline_time_local'] or '23:59:59'}{row['deadline_utc_offset']}"
-        )
-
-    return sorted(matches, key=deadline)
+    return matches
 
 
 def data_controls():
@@ -103,7 +96,7 @@ def data_controls():
     return windows, view["countries"], rows, status
 
 
-def explore_tenders(rows, countries):
+def explore_tenders(rows, countries, windows):
     st.subheader("Explore tenders", anchor=False)
     with st.container(key="tt_filters"):
         query = st.text_input("Search tenders", placeholder="Title, buyer, bid reference or keyword")
@@ -111,17 +104,23 @@ def explore_tenders(rows, countries):
             locations = st.multiselect("Countries", countries, format_func=short_country, width=275)
             categories = st.multiselect("Categories", sorted({row["category"] for row in rows if row["category"]}),
                                         width=275)
-            sort_by = st.selectbox("Sort by", ["Earliest deadline", "Newest publication"], width=245)
-    results = filter_rows(rows, query, locations, categories, sort_by)
+    as_of = evaluation_time(windows, datetime.now(KIGALI))
+    results = order_by_deadline(filter_rows(rows, query, locations, categories), as_of)
     if not results:
         message = "Try a different search term, country or category." if rows else "This window has no open notices matching the title keywords."
         st.info(f"No tenders match this view. {message}")
         return
     with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
         st.markdown(f"**{len(results)} of {len(rows)} {'tender' if len(rows) == 1 else 'tenders'}**")
+        exported_at = as_of.isoformat(timespec="seconds")
+        export_rows = (
+            [row[field] for field in CSV_FIELDS] + [deadline.label, exported_at]
+            for row, deadline in results
+        )
         st.download_button("Download filtered CSV",
-                           csv_bytes(CSV_FIELDS, ([row[field] for field in CSV_FIELDS] for row in results)),
+                           csv_bytes((*CSV_FIELDS, "deadline_status", "deadline_status_as_of"), export_rows),
                            file_name="group7-tender-results.csv", mime="text/csv", type="primary")
+    st.html(deadline_legend(as_of, "end" in windows[0]))
     page_size = 12
     if len(results) > page_size:
         page = st.selectbox("Results page", range(1, (len(results) - 1) // page_size + 2), width=155)
@@ -137,7 +136,7 @@ def main():
     st.html(f'<p class="tt-source">{status}</p>')
     metrics, charts = overview_html(windows, countries, rows)
     st.html(metrics)
-    explore_tenders(rows, countries)
+    explore_tenders(rows, countries, windows)
     st.subheader("Screening and country breakdown", anchor=False)
     st.html(charts)
     st.caption("Source: World Bank Procurement Notices API · Review the original notice before bidding.")

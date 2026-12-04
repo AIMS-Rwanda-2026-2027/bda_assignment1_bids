@@ -6,6 +6,8 @@ from html import escape
 from math import ceil
 from urllib.parse import urlsplit
 
+from .deadlines import SOON_DAYS, STATUS_LABELS, URGENT_DAYS
+
 DRC = "Democratic Republic of the Congo"
 STAGES = (("screened", "Screened"), ("open", "Open"), ("matches", "Matched"))
 
@@ -119,12 +121,31 @@ def country_chart(countries, matches):
     '''
 
 
+def deadline_badge(status):
+    return f'<span class="tt-urgency tt-urgency-{status}">{STATUS_LABELS[status]}</span>'
+
+
+def deadline_legend(as_of, historical):
+    basis = "replay cutoff" if historical else f"{as_of:%H:%M} Kigali"
+    return f'''
+    <div class="tt-deadline-guide">
+      <p><strong>Soonest open deadline first</strong> · As of {format_date(as_of.date())}, {basis}</p>
+      <ul aria-label="Deadline color guide">
+        <li>{deadline_badge("urgent")} Within {URGENT_DAYS} days</li>
+        <li>{deadline_badge("soon")} {URGENT_DAYS + 1}–{SOON_DAYS} days</li>
+        <li>{deadline_badge("upcoming")} Over {SOON_DAYS} days</li>
+      </ul>
+    </div>
+    '''
+
+
 def tender_table(rows):
     records = []
-    for row in rows:
-        time = str(row["deadline_time_local"] or "")
-        offset = str(row["deadline_utc_offset"] or "")
-        deadline_time = f"{time} · UTC{offset[:3]}:{offset[3:]}" if time and offset else time
+    for row, deadline in rows:
+        clock = str(row["deadline_time_local"] or "")
+        offset = deadline.at.strftime("%z") if deadline.at else ""
+        deadline_time = f"{clock} · UTC{offset[:3]}:{offset[3:]}" if clock and offset else clock
+        deadline_date = format_date(deadline.at.date()) if deadline.at else "Not available"
         details = (
             ("Notice ID", row["notice_id"]),
             ("Published", format_date(row["publication_date"])),
@@ -142,8 +163,10 @@ def tender_table(rows):
         <tr>
           <th scope="row"><span class="tt-tender-title">{escape(row["title"])}</span>
             <details><summary>Tender details</summary><dl>{fields}</dl></details></th>
-          <td class="tt-deadline"><strong>{format_date(row["deadline_date"])}</strong>
-            {f'<small>{escape(deadline_time)}</small>' if deadline_time else ''}</td>
+          <td class="tt-deadline"><strong>{deadline_date}</strong>
+            {f'<small>{escape(deadline_time)}</small>' if deadline_time else ''}
+            <div class="tt-deadline-status">{deadline_badge(deadline.status)}
+              {f'<small>{deadline.countdown}</small>' if deadline.countdown else ''}</div></td>
           <td title="{escape(row["country"])}">{escape(short_country(row["country"]))}</td>
           <td>{escape(row["buyer"] or "Not supplied")}</td>
           <td>{escape(row["category"] or "Not supplied")}</td>
@@ -156,7 +179,7 @@ def tender_table(rows):
       <table class="tt-table" aria-label="Matched procurement notices">
         <colgroup><col class="tt-col-title"><col class="tt-col-deadline"><col class="tt-col-country">
           <col class="tt-col-buyer"><col class="tt-col-category"><col class="tt-col-source"></colgroup>
-        <thead><tr><th scope="col">Tender title</th><th scope="col">Deadline</th><th scope="col">Country</th>
+        <thead><tr><th scope="col">Tender title</th><th scope="col" aria-sort="other">Deadline</th><th scope="col">Country</th>
           <th scope="col">Buyer</th><th scope="col">Category</th><th scope="col">Source</th></tr></thead>
         <tbody>{''.join(records)}</tbody>
       </table>

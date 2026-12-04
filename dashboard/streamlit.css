@@ -93,8 +93,8 @@
 [data-testid="stDownloadButton"] button[kind="primary"] { color: light-dark(#fff, #11291f); }
 .tt-table-wrap:focus-visible { outline: 2px solid var(--tt-open); outline-offset: 2px; }
 .tt-table-wrap .tt-table { table-layout: fixed; width: 100%; min-width: 52rem; margin: 0; border-collapse: collapse; }
-.tt-col-title { width: 36%; }
-.tt-col-deadline { width: 12%; }
+.tt-col-title { width: 34%; }
+.tt-col-deadline { width: 14%; }
 .tt-col-country { width: 8%; }
 .tt-col-buyer { width: 23%; }
 .tt-col-category { width: 12%; }
@@ -108,6 +108,18 @@
 .tt-table a { color: light-dark(#146748, #9bdeb9); font-weight: 660; text-underline-offset: .18em; }
 .tt-table .tt-deadline strong { font-variant-numeric: tabular-nums; }
 .tt-table .tt-deadline small { display: block; color: var(--tt-muted); font-size: .86rem; margin-top: .17rem; }
+.tt-deadline-guide { display: grid; gap: .52rem; color: var(--tt-muted); font-size: .92rem; }
+.tt-deadline-guide p { margin: 0; }
+.tt-deadline-guide strong { color: var(--tt-ink); }
+.tt-deadline-guide ul { display: flex; flex-wrap: wrap; gap: .45rem 1.05rem; list-style: none; margin: 0; padding: 0; }
+.tt-deadline-guide li { display: flex; align-items: center; gap: .36rem; }
+.tt-deadline-status { margin-top: .45rem; }
+.tt-urgency { display: inline-flex; gap: .36rem; align-items: center; border: 1px solid var(--tt-urgency-line); border-radius: .4rem; padding: .12rem .45rem; font-size: .86rem; font-weight: 720; line-height: 1.3; color: var(--tt-urgency-ink); background: var(--tt-urgency-paper); }
+.tt-urgency::before { content: ""; flex: 0 0 .42rem; height: .42rem; border-radius: 50%; background: currentColor; }
+.tt-urgency-urgent { --tt-urgency-ink: light-dark(#8f2535, #ffc3ca); --tt-urgency-paper: light-dark(#fbe5e9, #491f2a); --tt-urgency-line: light-dark(#d89ba6, #985160); }
+.tt-urgency-soon { --tt-urgency-ink: light-dark(#764420, #ffdb9b); --tt-urgency-paper: light-dark(#fff0d2, #483319); --tt-urgency-line: light-dark(#d9ae70, #916e36); }
+.tt-urgency-upcoming { --tt-urgency-ink: light-dark(#1b6343, #b5e7cb); --tt-urgency-paper: light-dark(#dff0e6, #1d3c30); --tt-urgency-line: light-dark(#93c5a8, #4e806a); }
+.tt-urgency-passed, .tt-urgency-unknown { --tt-urgency-ink: var(--tt-muted); --tt-urgency-paper: var(--tt-page); --tt-urgency-line: var(--tt-line); }
 .tt-table details { margin-top: .38rem; }
 .tt-table summary { width: fit-content; cursor: pointer; font-size: .89rem; font-weight: 590; color: var(--tt-muted); }
 .tt-table dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .62rem .9rem; margin: .7rem 0 0; }
