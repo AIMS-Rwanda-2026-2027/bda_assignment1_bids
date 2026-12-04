@@ -23,7 +23,13 @@ Use Python 3.10 or later and an internet connection. The command-line tracker us
 python3 run_tracker.py
 ```
 
-The default run writes three files in `outputs/`: a tender CSV, a country-count CSV, and an `.eml` email preview. Open the `.eml` in a mail client to inspect the body and attachment. The first run scans seven calendar dates, including today. Use `--output-dir PATH` to choose another directory.
+The default run writes three files in `outputs/`. Use `--output-dir PATH` to choose another directory.
+
+- `tenders_<tag>.csv` has one row per new or updated open match, sorted by deadline. It includes the notice fields, source link, matched keywords, and digest status.
+- `countries_<tag>.csv` has new and updated counts for each of the six countries, including zeros.
+- `digest_<tag>.eml` is the saved email and contains the same country counts and the tender CSV attachment. Open it in a mail client to inspect it.
+
+A zero-match run saves the same three files with a header-only tender CSV. A live run uses a Kigali timestamp in the filenames. A replay uses the publication dates. The first live run scans seven calendar dates, including today.
 
 To reproduce one of the submitted samples, run:
 
@@ -50,7 +56,7 @@ python3 run_tracker.py --check-email-config
 python3 run_tracker.py --send
 ```
 
-`--test-email` sends a header-only CSV to the `SMTP_USER` mailbox and leaves the production delivery state alone. `--check-email-config` checks required settings locally. `--send` fetches and emails a live digest to `TEAM_EMAILS` and any recipients saved on that host, then records the successful run. The SMTP implementation lives in `src/tender_tracker/digest.py`, and `run_tracker.py` is the entry point.
+`--test-email` sends a header-only CSV to the `SMTP_USER` mailbox and leaves the production delivery state alone. `--check-email-config` checks required settings locally. `--send` uses the effective recipient list, saves the outputs, and emails the digest only if it finds new or updated open matches. A successful zero-match run still records the completed check. The SMTP implementation lives in `src/tender_tracker/digest.py`, and `run_tracker.py` is the entry point.
 
 We chose cron on an always-on Linux host to reuse the local SQLite database and SMTP settings. The job runs Monday and Thursday at 08:00 Kigali time. In [the cron example](docs/cron.example), choose `0 8` for a Kigali host, `0 9` for a Nairobi/EAT host, or `0 6` for a UTC host. These are the same instant. Cronie also supports `CRON_TZ=Africa/Kigali`. Replace both paths and add just one job with `crontab -e`. Verify with `crontab -l` and check `tracker.log` after the first scheduled run.
 
@@ -58,7 +64,7 @@ To send a digest on demand, run `python3 run_tracker.py --send` from the project
 
 ### Streamlit email sender
 
-Set `EMAIL_ADMIN_PASSWORD` to a strong, unique passcode in your local `.env`. In the dashboard, open **Email sender** in the sidebar, unlock it, and use **Add recipient** or **Send live digest**. The sender uses `SMTP_FROM` if configured, otherwise `SMTP_USER`. The dashboard and CLI share the digest runner in `src/tender_tracker/runner.py`. The runner uses the live collection window independently of dashboard filters. Added recipients are saved in `.state/tracker.sqlite3`, so local cron picks them up when it uses that same file.
+Set `EMAIL_ADMIN_PASSWORD` to a strong, unique passcode in your local `.env`. Open **Email sender** in the sidebar and unlock it. Use **Add recipient**, or select an address and click **Remove recipient**. Both actions apply to the effective list, including addresses initially supplied by `TEAM_EMAILS`. `SMTP_FROM` sets the sender when configured and `SMTP_USER` is the default. **Send live digest** uses the same runner as the CLI and reports when zero new or updated open matches were found. Its publication window and delivery history are independent of dashboard filters. Recipient changes are saved in `.state/tracker.sqlite3`, so local cron picks them up when it uses that same file.
 
 For the hosted dashboard, open **Manage app → Settings → Secrets** and add an `[email]` section. Copy your SMTP settings, initial recipients, and admin passcode into it using TOML:
 
@@ -72,7 +78,7 @@ SMTP_PASSWORD = "your-smtp-app-password"
 TEAM_EMAILS = "first@example.com,second@example.com"
 ```
 
-Keep the permanent hosted recipient list in `TEAM_EMAILS`. Community Cloud can reset the app's local SQLite file, and its recipient additions and delivery history are specific to that app instance. [Streamlit secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management) · [Local storage](https://docs.streamlit.io/develop/concepts/connections/connecting-to-data)
+Keep the permanent hosted recipient list in `TEAM_EMAILS`. Remove an address there too if it should stay removed after a Cloud reset. Community Cloud can reset the local SQLite file that stores dashboard recipient changes and delivery history. [Streamlit secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management) · [Local storage](https://docs.streamlit.io/develop/concepts/connections/connecting-to-data)
 
 ## How it works
 

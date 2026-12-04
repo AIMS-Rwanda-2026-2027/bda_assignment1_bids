@@ -2,7 +2,9 @@ import csv
 import io
 import os
 import smtplib
+import sqlite3
 import unittest
+from contextlib import closing
 from datetime import date, datetime, timezone
 from email import policy
 from email.parser import BytesParser
@@ -13,7 +15,7 @@ from urllib.error import HTTPError, URLError
 
 from tender_tracker.digest import select, signature
 from tender_tracker.notices import keyword_matches, latest_versions
-from tender_tracker.recipients import add_team_recipient, team_recipients
+from tender_tracker.recipients import add_team_recipient, remove_team_recipient, team_recipients
 from tender_tracker.runner import KIGALI, cli, open_state, run
 from tender_tracker.world_bank import WorldBank
 
@@ -105,7 +107,9 @@ class DeliveryTests(unittest.TestCase):
             "SMTP_PASSWORD": "test-only",
             "TEAM_EMAILS": "group7@example.invalid",
         }
-        with TemporaryDirectory() as temp, patch.object(WorldBank, "notices", return_value=iter(())), \
+        today = datetime.now(KIGALI).date()
+        notice = row(day=today.isoformat(), deadline="2099-12-12")
+        with TemporaryDirectory() as temp, patch.object(WorldBank, "notices", return_value=iter([notice])), \
                 patch("tender_tracker.runner.send_email") as send:
             state = Path(temp) / "state.db"
             open_state(state, True).close()
@@ -116,8 +120,51 @@ class DeliveryTests(unittest.TestCase):
             self.assertFalse(add_team_recipient(config, state, "GROUP7@example.invalid"))
             self.assertTrue(add_team_recipient(config, state, "member@example.invalid"))
             self.assertFalse(add_team_recipient(config, state, "MEMBER@example.invalid"))
-            run(cli(["--send", "--state-file", str(state), "--output-dir", temp]), config=config)
-            self.assertEqual(send.call_args.args[2], ["group7@example.invalid", "member@example.invalid"])
+            self.assertTrue(remove_team_recipient(config, state, "GROUP7@example.invalid"))
+            self.assertFalse(remove_team_recipient(config, state, "group7@example.invalid"))
+            args = cli(["--send", "--state-file", str(state), "--output-dir", temp])
+            self.assertEqual(run(args, config=config), 1)
+            self.assertEqual(send.call_args.args[2], ["member@example.invalid"])
+            self.assertTrue(remove_team_recipient(config, state, "member@example.invalid"))
+            self.assertEqual(team_recipients(config, state), [])
+            self.assertTrue(add_team_recipient(config, state, "GROUP7@example.invalid"))
+            self.assertEqual(team_recipients(config, state), ["group7@example.invalid"])
+
+    def test_removing_from_legacy_database_preserves_other_saved_recipients(self):
+        with TemporaryDirectory() as temp:
+            state = Path(temp) / "state.db"
+            with closing(sqlite3.connect(state)) as db, db:
+                db.execute("CREATE TABLE email_recipients (address TEXT PRIMARY KEY COLLATE NOCASE)")
+                db.executemany("INSERT INTO email_recipients VALUES (?)", [
+                    ("first@example.invalid",), ("second@example.invalid",),
+                ])
+            self.assertTrue(remove_team_recipient({}, state, "first@example.invalid"))
+            self.assertEqual(team_recipients({}, state), ["second@example.invalid"])
+
+    def test_empty_digest_saves_outputs_and_state_without_smtp(self):
+        config = {
+            "SMTP_USER": "sender@example.invalid",
+            "SMTP_PASSWORD": "test-only",
+            "TEAM_EMAILS": "group7@example.invalid",
+        }
+        with TemporaryDirectory() as temp, patch.object(WorldBank, "notices", return_value=iter(())), \
+                patch("tender_tracker.runner.send_email") as send:
+            folder = Path(temp)
+            state = folder / "state.db"
+            args = cli(["--send", "--state-file", str(state), "--output-dir", temp])
+            self.assertEqual(run(args, config=config), 0)
+            send.assert_not_called()
+            tender_path, = folder.glob("tenders_*.csv")
+            self.assertEqual(list(csv.DictReader(io.StringIO(tender_path.read_text("utf-8-sig")))), [])
+            counts_path, = folder.glob("countries_*.csv")
+            counts = list(csv.DictReader(io.StringIO(counts_path.read_text("utf-8-sig"))))
+            self.assertEqual(len(counts), 6)
+            self.assertTrue(all(row["new_notices"] == row["updated_notices"] == "0" for row in counts))
+            preview, = folder.glob("digest_*.eml")
+            self.assertIn("0 new and 0 updated", preview.read_text())
+            with closing(sqlite3.connect(state)) as db:
+                self.assertEqual(db.execute("SELECT last_date FROM runs WHERE id = 1").fetchone(),
+                                 (datetime.now(KIGALI).date().isoformat(),))
 
     def test_test_email_never_uses_team_recipients_or_production_state(self):
         with TemporaryDirectory() as temp, patch.dict(os.environ, {
@@ -148,11 +195,13 @@ class DeliveryTests(unittest.TestCase):
                 run(args)
             send.side_effect = None
             run(args)
-            run(args)
+            self.assertEqual(run(args), 0)
+            self.assertEqual(send.call_count, 2)
             observed[0] = row(day=today.isoformat(), deadline="2099-12-13")
             run(args)
             emails = [call.args[0] for call in send.call_args_list]
-            for email, expected in zip(emails, ["1 new, 0 updated", "1 new, 0 updated", "0 new, 0 updated", "0 new, 1 updated"]):
+            self.assertEqual(len(emails), 3)
+            for email, expected in zip(emails, ["1 new, 0 updated", "1 new, 0 updated", "0 new, 1 updated"]):
                 self.assertIn(f"Rwanda: {expected}", email.get_body().get_content())
             for path in folder.glob("*.eml"):
                 self.assertEqual(BytesParser(policy=policy.default).parsebytes(path.read_bytes())["To"], "group7@example.invalid")

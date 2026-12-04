@@ -9,7 +9,7 @@ import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
 from tender_tracker.digest import load_env, missing_email_settings
-from tender_tracker.recipients import add_team_recipient, team_recipients
+from tender_tracker.recipients import add_team_recipient, remove_team_recipient, team_recipients
 from tender_tracker.runner import cli, run
 
 ADMIN_SESSION = "tt_email_admin"
@@ -79,6 +79,21 @@ def show_email_sender(root):
     st.caption(f"Recipients ({len(recipients)})")
     for recipient in recipients:
         st.text(recipient)
+    if st.session_state.pop("tt_email_removed", False):
+        st.success("Recipient removed.")
+    if recipients:
+        selected = st.selectbox("Recipient to remove", recipients, index=None, key="tt_email_remove_choice")
+        remove = st.button("Remove recipient", key="tt_email_remove", width="stretch", disabled=selected is None)
+        if remove and selected is not None:
+            try:
+                remove_team_recipient(config, state_file, selected)
+            except (OSError, sqlite3.Error):
+                st.error("Could not remove the recipient.")
+            else:
+                st.session_state["tt_email_removed"] = True
+                st.rerun()
+    else:
+        st.caption("Add a recipient to send a digest.")
     missing = missing_email_settings(config, recipients)
     if "SMTP_USER" in missing or "SMTP_PASSWORD" in missing:
         st.caption("SMTP credentials required.")
@@ -87,9 +102,12 @@ def show_email_sender(root):
                     "--output-dir", str(root / "outputs")])
         with st.spinner("Collecting and sending…"):
             try:
-                run(args, config=config)
+                match_count = run(args, config=config)
             except (OSError, ValueError, RuntimeError, KeyError, sqlite3.Error) as error:
                 logging.error("Dashboard digest failed (%s).", type(error).__name__)
                 st.error("Digest failed. Check the server log before retrying.")
             else:
-                st.success("Digest sent.")
+                if match_count:
+                    st.success(f"Digest sent with {match_count} {'notice' if match_count == 1 else 'notices'}.")
+                else:
+                    st.info("No new or updated open matches. No email sent.")

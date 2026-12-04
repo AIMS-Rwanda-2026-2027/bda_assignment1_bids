@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .digest import load_env, missing_email_settings, select, send_email, write_digest
 from .notices import latest_versions
-from .recipients import team_recipients
+from .recipients import read_team_recipients, team_recipients
 from .world_bank import WorldBank
 
 KIGALI = timezone(timedelta(hours=2), "CAT")
@@ -69,7 +69,14 @@ def collect(args, client, db, now):
     return start, delivered, chain(recent, active)
 
 
+def check_email_settings(args, config, recipients):
+    missing = missing_email_settings(config, recipients)
+    if missing:
+        raise ValueError(f"Missing email settings in {args.env_file} or the environment: {', '.join(missing)}")
+
+
 def run(args, *, config=None):
+    """Run the selected mode and return the number of digest matches."""
     if config is None:
         config = load_env(args.env_file)
     sender = config.get("SMTP_FROM") or config.get("SMTP_USER") or "tender-tracker@example.invalid"
@@ -79,12 +86,10 @@ def run(args, *, config=None):
         if "@" not in login or any(char.isspace() for char in login):
             raise ValueError("--test-email requires SMTP_USER to be the sender's email address")
         recipients = [login]
-    elif not args.as_of:
+    elif args.check_email_config:
         recipients = team_recipients(config, args.state_file)
-    if args.check_email_config or args.send or args.test_email:
-        missing = missing_email_settings(config, recipients)
-        if missing:
-            raise ValueError(f"Missing email settings in {args.env_file} or the environment: {', '.join(missing)}")
+    if args.check_email_config or args.test_email:
+        check_email_settings(args, config, recipients)
     if args.check_email_config:
         logging.info("Required email settings are present for %d recipient(s). SMTP has not been contacted.", len(recipients))
         return 0
@@ -106,6 +111,10 @@ def run(args, *, config=None):
     with closing(open_state(state_path, tracking)) as db, db:
         if tracking:
             db.execute("BEGIN IMMEDIATE")
+        if not args.as_of:
+            recipients = read_team_recipients(config, db)
+        if args.send:
+            check_email_settings(args, config, recipients)
         start, delivered, rows = collect(args, client, db, now)
         notices = latest_versions(rows, now.date())
         latest_seen = {
@@ -117,7 +126,7 @@ def run(args, *, config=None):
         email = write_digest(
             matches, args.output_dir, tag, start, now.date(), sender, recipients or ["group7@example.invalid"],
         )
-        if args.send:
+        if args.send and matches:
             send_email(email, config, recipients)
         if tracking:
             db.executemany(
@@ -133,14 +142,17 @@ def run(args, *, config=None):
             db.execute("INSERT OR REPLACE INTO runs VALUES (1, ?)", (now.date().isoformat(),))
     logging.info("%s through %s | %d latest notices, %d open, %d digest matches | %s",
                  start, now.date(), in_scope, open_count, len(matches), args.output_dir)
-    return 0
+    if args.send and not matches:
+        logging.info("No new or updated open matches. Skipped email.")
+    return len(matches)
 
 
 def main(argv=None):
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = cli(argv)
     try:
-        return run(args)
+        run(args)
     except (OSError, ValueError, RuntimeError, KeyError, sqlite3.Error, smtplib.SMTPException) as error:
         logging.error("Run failed: %s", error)
         return 1
+    return 0
