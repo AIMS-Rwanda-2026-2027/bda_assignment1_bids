@@ -50,11 +50,29 @@ python3 run_tracker.py --check-email-config
 python3 run_tracker.py --send
 ```
 
-`--test-email` sends a header-only CSV to the `SMTP_USER` mailbox and leaves the production delivery state alone. `--check-email-config` checks required settings locally. `--send` fetches and emails a live digest to `TEAM_EMAILS` and commits the successful run. The SMTP implementation lives in `src/tender_tracker/digest.py`, and `run_tracker.py` is the entry point.
+`--test-email` sends a header-only CSV to the `SMTP_USER` mailbox and leaves the production delivery state alone. `--check-email-config` checks required settings locally. `--send` fetches and emails a live digest to `TEAM_EMAILS` and any recipients saved on that host, then records the successful run. The SMTP implementation lives in `src/tender_tracker/digest.py`, and `run_tracker.py` is the entry point.
 
 We chose cron on an always-on Linux host to reuse the local SQLite database and SMTP settings. The job runs Monday and Thursday at 08:00 Kigali time. In [the cron example](docs/cron.example), choose `0 8` for a Kigali host, `0 9` for a Nairobi/EAT host, or `0 6` for a UTC host. These are the same instant. Cronie also supports `CRON_TZ=Africa/Kigali`. Replace both paths and add just one job with `crontab -e`. Verify with `crontab -l` and check `tracker.log` after the first scheduled run.
 
 To send a digest on demand, run `python3 run_tracker.py --send` from the project folder on that host. It shares the scheduled job’s delivery history when both use the same `.state/tracker.sqlite3`. The **Refresh live data** button updates the dashboard view.
+
+### Streamlit email sender
+
+Set `EMAIL_ADMIN_PASSWORD` to a strong, unique passcode in your local `.env`. In the dashboard, open **Email sender** in the sidebar, unlock it, and use **Add recipient** or **Send live digest**. The sender uses `SMTP_FROM` if configured, otherwise `SMTP_USER`. The digest uses the tracker's live collection window independently of dashboard filters. Added recipients are saved in `.state/tracker.sqlite3`, so local cron picks them up when it uses that same file.
+
+For the hosted dashboard, open **Manage app → Settings → Secrets** and add an `[email]` section. Copy your SMTP settings, initial recipients, and admin passcode into it using TOML:
+
+```toml
+[email]
+EMAIL_ADMIN_PASSWORD = "your-admin-passcode"
+SMTP_HOST = "smtp.gmail.com"
+SMTP_PORT = 465
+SMTP_USER = "sender@example.com"
+SMTP_PASSWORD = "your-smtp-app-password"
+TEAM_EMAILS = "first@example.com,second@example.com"
+```
+
+Keep the permanent hosted recipient list in `TEAM_EMAILS`. Community Cloud can reset the app's local SQLite file, and its recipient additions and delivery history are specific to that app instance. [Streamlit secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management) · [Local storage](https://docs.streamlit.io/develop/concepts/connections/connecting-to-data)
 
 ## How it works
 

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .digest import load_env, missing_email_settings, select, send_email, write_digest
 from .notices import latest_versions
+from .recipients import team_recipients
 from .world_bank import WorldBank
 
 KIGALI = timezone(timedelta(hours=2), "CAT")
@@ -68,15 +69,18 @@ def collect(args, client, db, now):
     return start, delivered, chain(recent, active)
 
 
-def run(args):
-    config = load_env(args.env_file)
+def run(args, *, config=None):
+    if config is None:
+        config = load_env(args.env_file)
     sender = config.get("SMTP_FROM") or config.get("SMTP_USER") or "tender-tracker@example.invalid"
-    recipients = [value.strip() for value in config.get("TEAM_EMAILS", "").split(",") if value.strip()]
+    recipients = []
     if args.test_email:
         login = config.get("SMTP_USER", "").strip()
         if "@" not in login or any(char.isspace() for char in login):
             raise ValueError("--test-email requires SMTP_USER to be the sender's email address")
         recipients = [login]
+    elif not args.as_of:
+        recipients = team_recipients(config, args.state_file)
     if args.check_email_config or args.send or args.test_email:
         missing = missing_email_settings(config, recipients)
         if missing:
@@ -93,7 +97,6 @@ def run(args):
         return 0
     if args.as_of:
         sender = "tender-tracker@example.invalid"
-        recipients = []
     now = datetime.combine(args.as_of, time.max, KIGALI) if args.as_of else datetime.now(KIGALI)
     if args.since and args.since > now.date():
         raise ValueError("--since must be on or before the run date")

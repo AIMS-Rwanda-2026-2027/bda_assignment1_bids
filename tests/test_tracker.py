@@ -11,9 +11,10 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
-from tender_tracker.__main__ import KIGALI, cli, run
+from tender_tracker.__main__ import KIGALI, cli, open_state, run
 from tender_tracker.digest import select, signature
 from tender_tracker.notices import keyword_matches, latest_versions
+from tender_tracker.recipients import add_team_recipient, team_recipients
 from tender_tracker.world_bank import WorldBank
 
 
@@ -98,6 +99,26 @@ class ScreeningTests(unittest.TestCase):
 
 
 class DeliveryTests(unittest.TestCase):
+    def test_sidebar_recipient_is_saved_and_used_by_next_send(self):
+        config = {
+            "SMTP_USER": "sender@example.invalid",
+            "SMTP_PASSWORD": "test-only",
+            "TEAM_EMAILS": "group7@example.invalid",
+        }
+        with TemporaryDirectory() as temp, patch.object(WorldBank, "notices", return_value=iter(())), \
+                patch("tender_tracker.__main__.send_email") as send:
+            state = Path(temp) / "state.db"
+            open_state(state, True).close()
+            self.assertEqual(team_recipients(config, state), ["group7@example.invalid"])
+            for malformed in ("", "bad@", "one@example.com,two@example.com", "one@example.com\nCc: two@example.com"):
+                with self.subTest(malformed=malformed), self.assertRaises(ValueError):
+                    add_team_recipient(config, state, malformed)
+            self.assertFalse(add_team_recipient(config, state, "GROUP7@example.invalid"))
+            self.assertTrue(add_team_recipient(config, state, "member@example.invalid"))
+            self.assertFalse(add_team_recipient(config, state, "MEMBER@example.invalid"))
+            run(cli(["--send", "--state-file", str(state), "--output-dir", temp]), config=config)
+            self.assertEqual(send.call_args.args[2], ["group7@example.invalid", "member@example.invalid"])
+
     def test_test_email_never_uses_team_recipients_or_production_state(self):
         with TemporaryDirectory() as temp, patch.dict(os.environ, {
             "SMTP_USER": "sender@example.invalid", "SMTP_PASSWORD": "test-only",

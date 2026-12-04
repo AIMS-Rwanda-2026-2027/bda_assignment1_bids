@@ -13,6 +13,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 from dashboard.build_data import build
 from dashboard.deadlines import evaluation_time, order_by_deadline
+from dashboard.email_sender import show_email_sender
 from dashboard.streamlit_layout import deadline_legend, format_date, heading_html, overview_html, short_country, tender_table
 from tender_tracker.__main__ import DEFAULT_USER_AGENT, KIGALI
 from tender_tracker.digest import CSV_FIELDS, csv_bytes, select, tender_rows
@@ -148,6 +149,8 @@ def main():
     windows, countries, rows, status, live_days = data_controls()
     with st.sidebar.expander("Deadline labels"):
         st.html(deadline_legend())
+    with st.sidebar.expander("Email sender"):
+        show_email_sender(ROOT)
     with heading:
         st.html(heading_html(status))
         if live_days is not None:
