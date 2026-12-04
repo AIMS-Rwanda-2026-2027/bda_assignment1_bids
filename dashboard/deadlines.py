@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
-from math import ceil
 
 from tender_tracker.notices import UTC_OFFSETS
 
@@ -59,15 +58,14 @@ def classify_deadline(row, as_of: datetime) -> Deadline:
     remaining = at - as_of
     if remaining <= timedelta(0):
         return Deadline(at, "passed")
-    hours = remaining.total_seconds() / 3600
-    if hours < 1:
+    days, hours = divmod(int(remaining.total_seconds() // 3600), 24)
+    if days:
+        duration = f"{days} {'day' if days == 1 else 'days'}"
+        countdown = f"{duration} {hours}h left" if hours else f"{duration} left"
+    elif not hours:
         countdown = "Under 1 hour left"
-    elif hours < 24:
-        whole = int(hours)
-        countdown = f"{whole} {'hour' if whole == 1 else 'hours'} left"
     else:
-        days = ceil(hours / 24)
-        countdown = f"{days} {'day' if days == 1 else 'days'} left"
+        countdown = f"{hours} {'hour' if hours == 1 else 'hours'} left"
     if remaining <= timedelta(days=URGENT_DAYS):
         return Deadline(at, "urgent", countdown)
     if remaining <= timedelta(days=SOON_DAYS):

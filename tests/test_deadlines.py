@@ -31,6 +31,7 @@ class DeadlineStatusTests(TestCase):
             with self.subTest(day=day, clock=clock):
                 self.assertEqual(classify_deadline(tender("OP1", day, clock), NOW).status, expected)
         self.assertEqual(classify_deadline(tender("OP1", "2026-12-04", "12:01"), NOW).countdown, "Under 1 hour left")
+        self.assertEqual(classify_deadline(tender("OP1", "2026-12-07", "15:30"), NOW).countdown, "3 days 3h left")
 
     def test_local_deadlines_sort_by_instant_with_expired_and_unknown_last(self):
         rows = [

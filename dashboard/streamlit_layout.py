@@ -132,7 +132,7 @@ def deadline_legend(as_of, historical):
       <p><strong>Soonest open deadline first</strong> · As of {format_date(as_of.date())}, {basis}</p>
       <ul aria-label="Deadline color guide">
         <li>{deadline_badge("urgent")} Within {URGENT_DAYS} days</li>
-        <li>{deadline_badge("soon")} {URGENT_DAYS + 1}–{SOON_DAYS} days</li>
+        <li>{deadline_badge("soon")} Over {URGENT_DAYS}, up to {SOON_DAYS} days</li>
         <li>{deadline_badge("upcoming")} Over {SOON_DAYS} days</li>
       </ul>
     </div>
