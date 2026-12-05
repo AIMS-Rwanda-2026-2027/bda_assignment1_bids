@@ -31,7 +31,7 @@ def signature(notice: Notice) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def select(notices, start, now, delivered, latest_seen):
+def select(notices, start, now, delivered, latest_seen, *, include_unchanged=False):
     matches = []
     in_scope = open_count = 0
     for key, notice in notices.items():
@@ -50,6 +50,8 @@ def select(notices, start, now, delivered, latest_seen):
         fingerprint = signature(notice)
         if previous != fingerprint:
             matches.append((notice, keywords, "updated" if previous else "new", fingerprint))
+        elif include_unchanged and notice.published >= start:
+            matches.append((notice, keywords, "unchanged", fingerprint))
     matches.sort(key=lambda item: (item[0].deadline_at(), item[0].country, item[0].notice_id))
     return matches, in_scope, open_count
 
@@ -104,11 +106,15 @@ def write_digest(matches, directory, tag, start, as_of, sender, recipients, *, t
     email["From"] = sender
     email["To"] = ", ".join(recipients)
     email["Subject"] = f"Group 7 Tender Tracker | {as_of}"
+    unchanged = sum(count for (_, status), count in counts.items() if status == "unchanged")
     lines = [
         f"World Bank procurement digest for {start} through {as_of} (Kigali dates).",
         f"{sum(row[1] for row in summary)} new and {sum(row[2] for row in summary)} updated open matches.",
+        *([f"{unchanged} unchanged open matches."] if unchanged else []),
         "",
-        *(f"{country}: {new} new, {updated} updated" for country, new, updated in summary),
+        *(f"{country}: {new} new, {updated} updated"
+          + (f", {counts[country, 'unchanged']} unchanged" if counts[country, "unchanged"] else "")
+          for country, new, updated in summary),
         "",
         "The attachment is sorted by deadline. Verify details at the linked notice before bidding.",
         "Source: World Bank Procurement Notices API, https://search.worldbank.org/api/v2/procnotices",

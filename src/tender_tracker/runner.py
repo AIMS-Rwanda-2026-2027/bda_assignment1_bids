@@ -121,7 +121,9 @@ def run(args, *, config=None):
             key: (date.fromisoformat(published), number, notice_id)
             for key, published, number, notice_id in db.execute("SELECT * FROM latest_seen")
         }
-        matches, in_scope, open_count = select(notices, start, now, delivered, latest_seen)
+        matches, in_scope, open_count = select(
+            notices, start, now, delivered, latest_seen, include_unchanged=not args.track,
+        )
         tag = f"{start}_to_{args.as_of}" if args.as_of else now.strftime("%Y-%m-%d_%H%M%S_%f")
         email = write_digest(
             matches, args.output_dir, tag, start, now.date(), sender, recipients or ["group7@example.invalid"],
@@ -143,7 +145,7 @@ def run(args, *, config=None):
     logging.info("%s through %s | %d latest notices, %d open, %d digest matches | %s",
                  start, now.date(), in_scope, open_count, len(matches), args.output_dir)
     if args.send and not matches:
-        logging.info("No new or updated open matches. Skipped email.")
+        logging.info("No open matches. Skipped email.")
     return len(matches)
 
 

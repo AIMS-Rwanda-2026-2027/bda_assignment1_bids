@@ -25,7 +25,7 @@ python3 run_tracker.py
 
 The default run writes three files in `outputs/`. Use `--output-dir PATH` to choose another directory.
 
-- `tenders_<tag>.csv` has one row per new or updated open match, sorted by deadline. It includes the notice fields, source link, matched keywords, and digest status.
+- `tenders_<tag>.csv` has one row per open match included in the digest, sorted by deadline. It includes the notice fields, source link, matched keywords, and digest status.
 - `countries_<tag>.csv` has new and updated counts for each of the six countries, including zeros.
 - `digest_<tag>.eml` is the saved email and contains the same country counts and the tender CSV attachment. Open it in a mail client to inspect it.
 
@@ -56,7 +56,7 @@ python3 run_tracker.py --check-email-config
 python3 run_tracker.py --send
 ```
 
-`--test-email` sends a header-only CSV to the `SMTP_USER` mailbox and leaves the production delivery state alone. `--check-email-config` checks required settings locally. `--send` uses the effective recipient list, saves the outputs, and emails the digest only if it finds new or updated open matches. A successful zero-match run still records the completed check. The SMTP implementation lives in `src/tender_tracker/digest.py`, and `run_tracker.py` is the entry point.
+`--test-email` sends a header-only CSV to the `SMTP_USER` mailbox and leaves the production delivery state alone. `--check-email-config` checks required settings locally. `--send` uses the effective recipient list, saves the outputs, and emails open matches in the publication window, including unchanged notices, plus qualifying updates to previously sent notices. A successful zero-match run still records the completed check. The SMTP implementation lives in `src/tender_tracker/digest.py`, and `run_tracker.py` is the entry point.
 
 We chose cron on an always-on Linux host to reuse the local SQLite database and SMTP settings. The job runs Monday and Thursday at 08:00 Kigali time. In [the cron example](docs/cron.example), choose `0 8` for a Kigali host, `0 9` for a Nairobi/EAT host, or `0 6` for a UTC host. These are the same instant. Cronie also supports `CRON_TZ=Africa/Kigali`. Replace both paths and add just one job with `crontab -e`. Verify with `crontab -l` and check `tracker.log` after the first scheduled run.
 
@@ -85,7 +85,7 @@ Keep the permanent hosted recipient list in `TEAM_EMAILS`. Remove an address the
 1. The [World Bank Procurement Notices API](https://search.worldbank.org/api/v2/procnotices) supplies the six-country feed in descending publication-date order. The client requests only needed fields, waits between requests, and stops paging at the cutoff. The linked [Finances One API](https://financesone.worldbank.org/api-explorer?id=DS00979) returned HTTP 403 on 3 December 2026. Both APIs returned HTTP 200 with JSON on 4 December. The notice API exposes buyer, project name, and bid reference, so it remains the source. A structured feed avoids scraping HTML and supports smaller, paginated requests. [World Bank terms](https://www.worldbank.org/ext/en/legal/terms-conditions)
 2. We group notices by country, project ID, and borrower bid reference when available. Otherwise, the notice ID is the key. Publication date and then the numeric World Bank notice ID identify the latest version. We choose the version before applying filters so a newer award can supersede its earlier call. Project name, ID, and buyer are blank when the API omits them.
 3. The title is screened with whole-word English and French keywords. Matching ignores case and accents, so `data` matches `data collection` and `évaluation` matches `evaluation`. Open notices need a published opportunity type and a future submission deadline. The script interprets deadline times as local to the country, uses Kinshasa time for DRC, and treats date-only deadlines as open through the end of that local day. Verify the actual deadline and scope on the full notice.
-4. Each successful scheduled run stores a fingerprint of the delivered rows. The next run overlaps the last successful date by six calendar days to catch late listings. Previously delivered tenders are also checked against the API's active listings for older amendments. Unchanged rows are suppressed and updated rows are counted separately. A failed SMTP attempt leaves the last completed run intact. If a server accepts a digest for some recipients and then reports an error, a retry can send it again to recipients who received it.
+4. Each successful scheduled run stores a fingerprint of the delivered rows. The next run overlaps the last successful date by six calendar days to catch late listings. Previously delivered tenders are also checked against the API's active listings for older amendments. Unchanged open rows in the window are included and labeled unchanged. Updated rows are counted separately. A failed SMTP attempt leaves the last completed run intact. If a server accepts a digest for some recipients and then reports an error, a retry can send it again to recipients who received it.
 
 ## Files and review
  

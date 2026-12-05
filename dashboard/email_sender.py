@@ -110,4 +110,4 @@ def show_email_sender(root):
                 if match_count:
                     st.success(f"Digest sent with {match_count} {'notice' if match_count == 1 else 'notices'}.")
                 else:
-                    st.info("No new or updated open matches. No email sent.")
+                    st.info("No open matches. No email sent.")

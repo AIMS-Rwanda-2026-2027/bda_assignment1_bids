@@ -195,13 +195,17 @@ class DeliveryTests(unittest.TestCase):
                 run(args)
             send.side_effect = None
             run(args)
-            self.assertEqual(run(args), 0)
-            self.assertEqual(send.call_count, 2)
+            self.assertEqual(run(args), 1)
+            self.assertEqual(send.call_count, 3)
+            repeated = send.call_args.args[0]
+            self.assertIn("Rwanda: 0 new, 0 updated, 1 unchanged", repeated.get_body().get_content())
+            attachment, = repeated.iter_attachments()
+            self.assertIn(b",unchanged", attachment.get_payload(decode=True))
             observed[0] = row(day=today.isoformat(), deadline="2099-12-13")
             run(args)
             emails = [call.args[0] for call in send.call_args_list]
-            self.assertEqual(len(emails), 3)
-            for email, expected in zip(emails, ["1 new, 0 updated", "1 new, 0 updated", "0 new, 1 updated"]):
+            self.assertEqual(len(emails), 4)
+            for email, expected in zip(emails, ["1 new, 0 updated", "1 new, 0 updated", "0 new, 0 updated", "0 new, 1 updated"]):
                 self.assertIn(f"Rwanda: {expected}", email.get_body().get_content())
             for path in folder.glob("*.eml"):
                 self.assertEqual(BytesParser(policy=policy.default).parsebytes(path.read_bytes())["To"], "group7@example.invalid")
