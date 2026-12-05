@@ -4,13 +4,14 @@ import hashlib
 import hmac
 import logging
 import sqlite3
+from datetime import datetime, timedelta
 
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
 from tender_tracker.digest import load_env, missing_email_settings
 from tender_tracker.recipients import add_team_recipient, remove_team_recipient, team_recipients
-from tender_tracker.runner import cli, run
+from tender_tracker.runner import KIGALI, cli, run
 
 ADMIN_SESSION = "tt_email_admin"
 
@@ -24,7 +25,7 @@ def email_settings(env_file):
     return config | {key: str(value) for key, value in hosted.items()}
 
 
-def show_email_sender(root):
+def show_email_sender(root, *, live_days=None):
     env_file = root / ".env"
     state_file = root / ".state" / "tracker.sqlite3"
     try:
@@ -98,8 +99,12 @@ def show_email_sender(root):
     if "SMTP_USER" in missing or "SMTP_PASSWORD" in missing:
         st.caption("SMTP credentials required.")
     if st.button("Send live digest", key="tt_email_send", type="primary", width="stretch", disabled=bool(missing)):
-        args = cli(["--send", "--env-file", str(env_file), "--state-file", str(state_file),
-                    "--output-dir", str(root / "outputs")])
+        flags = ["--send", "--env-file", str(env_file), "--state-file", str(state_file),
+                 "--output-dir", str(root / "outputs")]
+        if live_days is not None:
+            start = datetime.now(KIGALI).date() - timedelta(days=live_days - 1)
+            flags.extend(["--since", start.isoformat()])
+        args = cli(flags)
         with st.spinner("Collecting and sending…"):
             try:
                 match_count = run(args, config=config)

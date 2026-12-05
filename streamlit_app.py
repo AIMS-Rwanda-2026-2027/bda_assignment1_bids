@@ -150,7 +150,7 @@ def main():
     with st.sidebar.expander("Deadline labels"):
         st.html(deadline_legend())
     with st.sidebar.expander("Email sender"):
-        show_email_sender(ROOT)
+        show_email_sender(ROOT, live_days=live_days)
     with heading:
         st.html(heading_html(status))
         if live_days is not None:
