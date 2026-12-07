@@ -117,7 +117,7 @@ def write_digest(matches, directory, tag, start, as_of, sender, recipients, *, t
           for country, new, updated in summary),
         "",
         "The attachment is sorted by deadline. Verify details at the linked notice before bidding.",
-        "Source: World Bank Procurement Notices API, https://search.worldbank.org/api/v2/procnotices",
+        "Source: World Bank Procurement Notices, https://search.worldbank.org/api/v2/procnotices",
     ]
     if test:
         email.replace_header("Subject", f"Group 7 Tender Tracker | SMTP test | {as_of}")
